@@ -28,3 +28,9 @@ firestore.rules.local
 
 # Notes personnelles : ne pas publier
 Notes et Versions.rtf
+
+# Données de patients : jamais dans le dépôt
+*.xlsx
+*.xls
+*_import.json
+patients_*.json

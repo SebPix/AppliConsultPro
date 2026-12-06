@@ -6,14 +6,6 @@
         {{ dateDerniereSauvegarde }}
       </p>
 
-      <button 
-        type="button" 
-        class="btn-refresh" 
-        @click="forcerMiseAJour"
-        title="Vider le cache et forcer la mise à jour de l'application"
-      >
-        🔄 Forcer la mise à jour
-      </button>
     </div>
 
 
@@ -33,7 +25,10 @@
         </div>
 
         <div class="card-body">
-          <h4>{{ section.nom }}</h4>
+          <h4>
+            {{ section.nom }}
+            <span v-if="compteursModules[section.id] !== undefined" class="card-count">({{ compteursModules[section.id] }})</span>
+          </h4>
           <p>{{ section.description }}</p>
         </div>
       </div>
@@ -311,31 +306,16 @@ const sectionsModules = [
   { id: 'urssaf', nom: 'URSSAF', icone: '📈', couleur: '#34f20f', description: 'Calcul des cotisations par trimestre' }
 ]
 
+// Nombre affiché entre parenthèses à droite du titre de la carte (tous les patients / séances du projet)
+const compteursModules = computed(() => ({
+  patients: patientsDuProjet.value.length,
+  seances: seancesDuProjet.value.length
+}))
+
 /* ==========================================
    5. ACTIONS SYSTÈME
    ========================================== */
 
-// Vider le cache du navigateur / ServiceWorker et forcer le rafraîchissement
-const forcerMiseAJour = async () => {
-  try {
-    if ('serviceWorker' in navigator) {
-      const registrations = await navigator.serviceWorker.getRegistrations()
-      for (const registration of registrations) {
-        await registration.unregister()
-      }
-    }
-
-    if ('caches' in window) {
-      const cacheNames = await caches.keys()
-      await Promise.all(cacheNames.map(name => caches.delete(name)))
-    }
-
-    window.location.reload()
-  } catch (e) {
-    console.error('Erreur lors de la réinitialisation :', e)
-    window.location.reload()
-  }
-}
 </script>
 
 <style scoped>
@@ -363,27 +343,6 @@ const forcerMiseAJour = async () => {
   margin-bottom: 0;
 }
 
-/* Style du bouton de rafraîchissement */
-.btn-refresh {
-  background-color: white;
-  border: 1px solid #cbd5e1;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 8px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.btn-refresh:hover {
-  background-color: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
-}
 
 .accueil-header {
   margin-bottom: 24px;
@@ -654,4 +613,10 @@ const forcerMiseAJour = async () => {
   margin-left: 1rem; /* Espace entre le texte et les tirets de droite */
 }
 
+
+.card-count {
+  font-weight: 500;
+  color: #64748b;
+  margin-left: 4px;
+}
 </style>

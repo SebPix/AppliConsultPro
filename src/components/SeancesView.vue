@@ -162,6 +162,19 @@
             </div>
           </div>
 
+          <!-- Notes : la zone grandit avec le texte saisi -->
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea
+              ref="notesRef"
+              v-model="form.notes"
+              rows="2"
+              placeholder="Notes sur la séance…"
+              class="form-input notes-textarea"
+              @input="ajusterHauteurNotes"
+            ></textarea>
+          </div>
+
           <div class="modal-actions">
             <button type="button" @click="fermerModal" class="btn-cancel">Annuler</button>
             <button type="submit" class="btn-save">
@@ -199,7 +212,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { db } from '../db.js'
 
 // 1. Déclaration de la prop projectId transmise par le composant parent
@@ -241,7 +254,23 @@ const form = reactive({
   date: new Date().toISOString().slice(0, 10),
   tarif: 60.0,
   montant: 60.0,
-  moyenPaiement: 'CB'
+  moyenPaiement: 'CB',
+  notes: ''
+})
+
+// Zone de notes à hauteur automatique
+const notesRef = ref(null)
+const ajusterHauteurNotes = () => {
+  const el = notesRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = el.scrollHeight + 2 + 'px'
+}
+// À chaque ouverture de la fenêtre (ou changement de séance), on recalcule la hauteur
+watch(afficherModal, async (ouvert) => {
+  if (!ouvert) return
+  await nextTick()
+  ajusterHauteurNotes()
 })
 
 const filtresTemporels = [
@@ -415,7 +444,8 @@ const ouvrirModalAjout = () => {
     date: new Date().toISOString().slice(0, 10),
     tarif: tarifInitial,
     montant: tarifInitial,
-    moyenPaiement: 'CB'
+    moyenPaiement: 'CB',
+    notes: ''
   })
   afficherModal.value = true
 }
@@ -439,7 +469,8 @@ const ouvrirModalEditer = (seance) => {
     date: seance.date,
     tarif: Number(seance.tarif ?? seance.tarifConvenu ?? patient?.tarifParDefaut ?? 60.0),
     montant: seance.montant,
-    moyenPaiement: seance.moyenPaiement || 'CB'
+    moyenPaiement: seance.moyenPaiement || 'CB',
+    notes: seance.notes || ''
   })
   afficherModal.value = true
 }
@@ -469,7 +500,8 @@ const sauvegarder = async () => {
     date: form.date,
     tarif: Number(form.tarif),
     montant: Number(form.montant),
-    moyenPaiement: form.moyenPaiement
+    moyenPaiement: form.moyenPaiement,
+    notes: (form.notes || '').trim()
   }
 
   if (seanceEnEdition.value) {
@@ -735,6 +767,8 @@ onMounted(() => {
   max-width: 450px;
   width: 90%;
   box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+  max-height: 92vh;
+  overflow-y: auto;
 }
 
 .modal-box h3 {
@@ -866,5 +900,16 @@ onMounted(() => {
   border: none;
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* Zone de notes : s'agrandit avec le contenu (la hauteur est ajustée par le script) */
+.notes-textarea {
+  resize: none;
+  overflow-y: auto;
+  min-height: 56px;
+  max-height: 55vh;
+  line-height: 1.4;
+  font-family: inherit;
+  box-sizing: border-box;
 }
 </style>

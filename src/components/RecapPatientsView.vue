@@ -10,12 +10,21 @@
       >
         {{ f.label }}
       </button>
+
+      <!-- Recherche par nom ou prénom (sans tenir compte des accents ni des majuscules) -->
+      <input
+        v-model="texteRecherche"
+        type="search"
+        placeholder="Rechercher un patient..."
+        class="recap-search-input"
+        aria-label="Rechercher un patient"
+      />
     </div>
 
     <!-- 2. LISTE DES PATIENTS -->
     <div class="recap-list-wrapper">
       <div v-if="patientsFiltres.length === 0" class="empty-state">
-        <p>Aucun patient correspondant.</p>
+        <p>{{ texteRecherche.trim() ? `Aucun patient ne correspond à « ${texteRecherche.trim()} ».` : 'Aucun patient correspondant.' }}</p>
       </div>
 
       <div v-else class="recap-list">
@@ -196,6 +205,7 @@ const props = defineProps({
 const patients = ref([])
 const seances = ref([])
 const filtreActuel = ref('tous')
+const texteRecherche = ref('')
 const patientDetail = ref(null)
 
 const seancesEditions = ref({})
@@ -297,8 +307,19 @@ const patientsEnrichis = computed(() => {
   })
 })
 
+// Minuscules + suppression des accents : « eleonore » trouve « Éléonore »
+const normaliser = (txt) =>
+  String(txt ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
 const patientsFiltres = computed(() => {
+  const mots = normaliser(texteRecherche.value).split(/\s+/).filter(Boolean)
+
   return patientsEnrichis.value.filter(p => {
+    // Tous les mots saisis doivent apparaître dans « NOM Prénom » ou « Prénom NOM »
+    if (mots.length) {
+      const cible = normaliser(`${p.nom || ''} ${p.prenom || ''} ${p.prenom || ''} ${p.nom || ''}`)
+      if (!mots.every(m => cible.includes(m))) return false
+    }
     switch (filtreActuel.value) {
       case 'dues': return p.solde < -0.001
       case 'avance': return p.solde > 0.001
@@ -426,6 +447,7 @@ onMounted(() => {
 
 .filters-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
@@ -433,6 +455,20 @@ onMounted(() => {
   background-color: #f8fafc;
 }
 
+.recap-search-input {
+  margin-left: auto;
+  width: 260px;
+  max-width: 100%;
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  outline: none;
+}
+.recap-search-input:focus {
+  border-color: #2563eb;
+}
 .btn-filter {
   padding: 6px 14px;
   border: 1px solid #cbd5e1;

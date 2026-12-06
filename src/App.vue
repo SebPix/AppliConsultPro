@@ -89,6 +89,26 @@ watch(requirePasswordOnLaunch, (newVal) => {
   setAskEveryLaunch(newVal) // coffre chiffré : oublie ou mémorise la clé sur cet appareil
 })
 
+// Vide le cache de l'application (service worker + caches) puis recharge la dernière version.
+// Les données (IndexedDB, localStorage) ne sont pas touchées.
+const forcerMiseAJour = async () => {
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      for (const registration of registrations) {
+        await registration.unregister()
+      }
+    }
+    if ('caches' in window) {
+      const cacheNames = await caches.keys()
+      await Promise.all(cacheNames.map(name => caches.delete(name)))
+    }
+  } catch (e) {
+    console.error('Erreur lors de la mise à jour forcée :', e)
+  }
+  window.location.reload()
+}
+
 // ==========================================
 // 2. ÉTAT GLOBAL DE L'INTERFACE ET NAVIGATION
 // ==========================================
@@ -1292,6 +1312,13 @@ const gererSwipe = () => {
               🔑 Modifier le mot de passe
             </button>
           </div>
+
+          <div class="pref-group pref-update-group">
+            <button @click="forcerMiseAJour" class="btn-secondary-action">
+              🔄 Forcer la mise à jour de l'application
+            </button>
+            <p class="pref-desc">Vide le cache de l'application puis recharge la dernière version. Vos données et vos projets ne sont pas supprimés.</p>
+          </div>
         </div>
 
         <footer class="modal-footer">
@@ -1940,6 +1967,12 @@ html, body, #app {
   flex-direction: column;
   gap: 16px;
   margin-bottom: 24px;
+  /* La fenêtre défile quand son contenu dépasse la hauteur de l'écran */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .pref-group {
