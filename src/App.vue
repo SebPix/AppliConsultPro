@@ -994,6 +994,7 @@ const gererSwipe = () => {
       </header>
 
       <section class="content-body">
+       <div class="content-inner">
         <AccueilView 
           v-if="currentTab === 'accueil'" 
           :project-id="activeProjectId" 
@@ -1009,6 +1010,7 @@ const gererSwipe = () => {
         <SeancesView v-if="currentTab === 'seances'" :project-id="activeProjectId" :key="'seances-' + activeProjectId + '-' + appKey" />
         <FacturesView v-if="currentTab === 'factures'" :project-id="activeProjectId" :key="'factures-' + activeProjectId + '-' + appKey" />
         <UrssafView v-if="currentTab === 'urssaf'" :project-id="activeProjectId" :key="'urssaf-' + activeProjectId + '-' + appKey" />
+       </div>
       </section>
     </main>
 
@@ -1669,6 +1671,12 @@ html, body, #app {
   padding: 24px;
   overflow-y: auto;
   overflow-x: auto;
+}
+
+/* Barre latérale déployée : la place restante peut être trop étroite (iPad en portrait).
+   Le contenu garde alors une largeur minimale et la fenêtre principale défile horizontalement. */
+.app-container:not(.sidebar-collapsed) .content-inner {
+  min-width: 720px;
 }
 
 /* ==========================================

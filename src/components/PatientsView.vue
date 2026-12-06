@@ -1,4 +1,5 @@
 <template>
+  <p class="compteur-discret">{{ texteCompteur }}</p>
   <div class="patients-main-container">
     <!-- Barre d'actions (Recherche + Bouton Nouveau) -->
     <div class="patients-top-bar">
@@ -13,23 +14,36 @@
       </button>
     </div>
 
+    <BarreClassement
+      v-model:critere="critereTri"
+      v-model:sens="sensTri"
+      v-model:mode="modeAffichage"
+      v-model:colonnes="nombreColonnes"
+    />
+
     <!-- Grille ou liste des patients -->
-    <div class="patients-grid">
+    <div
+      class="patients-grid"
+      :class="{ 'mode-liste': modeAffichage === 'liste' }"
+      :style="{ '--nb-colonnes': nombreColonnes }"
+    >
       <div 
         v-for="p in patientsFiltres" 
         :key="p.id" 
         class="patient-card-item"
+        :class="{ 'item-liste': modeAffichage === 'liste' }"
         @click="selectionnerPatient(p)"
       >
         <div class="patient-card-info">
           <span class="patient-name" :style="{ color: calculerCouleurSolde(p.solde) }">
             {{ formerNomComplet(p) }}
           </span>
-          <span class="patient-tarif">
+          <span v-if="modeAffichage !== 'liste'" class="patient-tarif">
             Tarif : {{ (p.tarifParDefaut ?? 60).toFixed(2) }} € / séance
           </span>
         </div>
         <button 
+          v-if="modeAffichage !== 'liste'"
           type="button"
           @click.stop="demanderSuppression(p)" 
           class="btn-trash" 
@@ -243,7 +257,10 @@
             </form>
           </div>
 
-          <footer class="modal-footer">
+          <footer class="modal-footer modal-footer-split">
+            <button type="button" @click="demanderSuppressionFiche" class="btn-supprimer-fiche">
+              🗑️ Supprimer cette fiche
+            </button>
             <button type="button" @click="fermerDetail" class="btn-primary">Fermer</button>
           </footer>
         </template>
@@ -268,6 +285,8 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { db } from '../db.js'
+import BarreClassement from './BarreClassement.vue'
+import { usePrefsListe, trierPatients } from '../listePatients.js'
 
 const props = defineProps({
   projectId: {
@@ -433,10 +452,22 @@ const calculerCouleurSolde = (solde = 0) => {
   return 'var(--c-text)'
 }
 
+// --- CLASSEMENT ET MODE D'AFFICHAGE (mémorisés sur l'appareil) ---
+const { critere: critereTri, sens: sensTri, mode: modeAffichage, colonnes: nombreColonnes } = usePrefsListe('patients')
+
+const patientsTries = computed(() => trierPatients(patients.value, critereTri.value, sensTri.value, formerNomComplet))
+
 const patientsFiltres = computed(() => {
-  if (!texteRecherche.value.trim()) return patients.value
+  if (!texteRecherche.value.trim()) return patientsTries.value
   const query = texteRecherche.value.toLowerCase()
-  return patients.value.filter(p => formerNomComplet(p).toLowerCase().includes(query))
+  return patientsTries.value.filter(p => formerNomComplet(p).toLowerCase().includes(query))
+})
+
+const texteCompteur = computed(() => {
+  const total = patients.value.length
+  const mot = (n) => `${n} patient${n > 1 ? 's' : ''}`
+  if (texteRecherche.value.trim()) return `${patientsFiltres.value.length} sur ${mot(total)}`
+  return mot(total)
 })
 
 const selectionnerPatient = (p) => {
@@ -505,7 +536,7 @@ watch(form, async (nouveauForm) => {
 
   const idx = patients.value.findIndex(p => p.id === nouveauForm.id)
   if (idx !== -1) {
-    const updated = { ...patients.value[idx], ...payload }
+    const updated = { ...patients.value[idx], ...payload, updatedAt: Date.now() }
     updated.solde = calculerSoldePatient(updated.id, updated.tarifParDefaut)
     patients.value[idx] = updated
   }
@@ -518,6 +549,7 @@ const ajouterPatient = async () => {
     numero: count + 1,
     nom: 'NOUVEAU',
     prenom: 'Patient',
+    dateCreation: Date.now(),
     tarifParDefaut: 60.0,
     datePremierRdv: new Date().toISOString().slice(0, 10),
     dateNaissance: '',
@@ -536,12 +568,19 @@ const demanderSuppression = (p) => {
   patientASupprimer.value = p
 }
 
+// Depuis la fiche ouverte : même fenêtre de confirmation que la corbeille de la liste
+const demanderSuppressionFiche = () => {
+  if (!form.id) return
+  patientASupprimer.value = { id: form.id, nom: form.nom, prenom: form.prenom }
+}
+
 const confirmerSuppression = async () => {
   if (!patientASupprimer.value) return
   const id = patientASupprimer.value.id
   if (patientSelectionne.value?.id === id) {
     fermerDetail()
   }
+  if (form.id === id) form.id = null // plus de sauvegarde automatique vers une fiche supprimée
   await db.patients.delete(id)
   patientASupprimer.value = null
   await chargerDonnees()
@@ -576,10 +615,20 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Compteur discret, sous la barre supérieure */
+.compteur-discret {
+  margin: -6px 4px 6px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 12px;
+  color: var(--c-faint);
+  text-align: right;
+}
+
 .patients-main-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 110px);
+  height: calc(100vh - 110px - 24px); /* 24 px = compteur */
   background: var(--c-surface);
   border-radius: 12px;
   border: 1px solid var(--c-border);
@@ -628,6 +677,43 @@ onMounted(() => {
 
 .btn-add-patient:hover {
   background-color: #1d4ed8;
+}
+
+.patients-grid.mode-liste {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 12px 20px;
+}
+
+/* Nombre de colonnes forcé (1 à 3), en cartes comme en liste (placé après .mode-liste pour l'emporter) */
+.patients-grid.patients-grid {
+  grid-template-columns: repeat(var(--nb-colonnes, 1), minmax(0, 1fr));
+}
+
+.patients-grid .patient-card-info {
+  min-width: 0;
+}
+
+.patients-grid .patient-name,
+.patients-grid .patient-tarif {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patient-card-item.item-liste {
+  padding: 8px 14px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.patient-card-item.item-liste:hover {
+  transform: none;
+}
+
+.patient-card-item.item-liste .patient-name {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .patients-grid {
@@ -1074,6 +1160,26 @@ onMounted(() => {
   background: var(--c-page);
   display: flex;
   justify-content: flex-end;
+}
+
+.modal-footer-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-supprimer-fiche {
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--c-danger);
+  border: 1px solid var(--c-danger);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-supprimer-fiche:hover {
+  background: var(--c-danger);
+  color: white;
 }
 
 .btn-primary {

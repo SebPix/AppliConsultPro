@@ -21,19 +21,43 @@
       />
     </div>
 
+    <!-- Classement et mode d'affichage -->
+    <BarreClassement
+      v-model:critere="critereTri"
+      v-model:sens="sensTri"
+      v-model:mode="modeAffichage"
+      v-model:colonnes="nombreColonnes"
+    />
+
     <!-- 2. LISTE DES PATIENTS -->
     <div class="recap-list-wrapper">
       <div v-if="patientsFiltres.length === 0" class="empty-state">
         <p>{{ texteRecherche.trim() ? `Aucun patient ne correspond à « ${texteRecherche.trim()} ».` : 'Aucun patient correspondant.' }}</p>
       </div>
 
-      <div v-else class="recap-list">
+      <div
+        v-else
+        class="recap-list"
+        :class="{ 'mode-liste': modeAffichage === 'liste', 'multi-colonnes': nombreColonnes > 1 }"
+        :style="{ '--nb-colonnes': nombreColonnes }"
+      >
         <div 
           v-for="p in patientsFiltres" 
           :key="p.id" 
           class="recap-card"
+          :class="{ 'item-liste': modeAffichage === 'liste' }"
           @click="ouvrirDetailPatient(p)"
         >
+          <!-- Liste : nom et prénom seulement, colorés selon la situation financière
+               (rouge = doit, vert = en avance, couleur normale = à l'équilibre) -->
+          <span
+            v-if="modeAffichage === 'liste'"
+            class="patient-name nom-liste"
+            :style="{ color: p.couleurSolde }"
+            :title="p.texteSolde"
+          >{{ p.nomComplet }}</span>
+
+          <template v-else>
           <div class="recap-card-header">
             <span class="patient-name">{{ p.nomComplet }}</span>
             <span class="patient-solde" :style="{ color: p.couleurSolde }">
@@ -48,6 +72,7 @@
               <strong>{{ p.dateDerniereSeance ? formerDate(p.dateDerniereSeance) : 'Aucune' }}</strong>
             </span>
           </div>
+          </template>
         </div>
       </div>
     </div>
@@ -193,6 +218,8 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import BarreClassement from './BarreClassement.vue'
+import { usePrefsListe, trierPatients } from '../listePatients.js'
 import { db } from '../db.js'
 
 const props = defineProps({
@@ -311,10 +338,17 @@ const patientsEnrichis = computed(() => {
 const normaliser = (txt) =>
   String(txt ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+// --- CLASSEMENT ET MODE D'AFFICHAGE (mémorisés sur l'appareil) ---
+const { critere: critereTri, sens: sensTri, mode: modeAffichage, colonnes: nombreColonnes } = usePrefsListe('recap')
+
+const patientsTries = computed(() =>
+  trierPatients(patientsEnrichis.value, critereTri.value, sensTri.value, p => p.nomComplet)
+)
+
 const patientsFiltres = computed(() => {
   const mots = normaliser(texteRecherche.value).split(/\s+/).filter(Boolean)
 
-  return patientsEnrichis.value.filter(p => {
+  return patientsTries.value.filter(p => {
     // Tous les mots saisis doivent apparaître dans « NOM Prénom » ou « Prénom NOM »
     if (mots.length) {
       const cible = normaliser(`${p.nom || ''} ${p.prenom || ''} ${p.prenom || ''} ${p.nom || ''}`)
@@ -493,8 +527,45 @@ onMounted(() => {
 }
 
 .recap-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(var(--nb-colonnes, 1), minmax(0, 1fr));
+  align-content: start;
+}
+
+/* 2 ou 3 colonnes : chaque patient devient une carte */
+.recap-list.multi-colonnes {
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.recap-list.multi-colonnes .recap-card {
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.recap-list.multi-colonnes .recap-card-header,
+.recap-list.multi-colonnes .recap-card-sub {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* Mode liste : une ligne par patient, nom et prénom seulement */
+.recap-card.item-liste {
+  padding: 9px 20px;
+}
+
+.recap-list.multi-colonnes .recap-card.item-liste {
+  padding: 9px 14px;
+}
+
+.nom-liste {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .recap-card {

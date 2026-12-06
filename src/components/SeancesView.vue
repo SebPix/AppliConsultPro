@@ -1,4 +1,5 @@
 <template>
+  <p class="compteur-discret">{{ seancesTriees.length }} séance{{ seancesTriees.length > 1 ? 's' : '' }}</p>
   <div class="seances-container">
     <!-- EN-TÊTE AVEC TITRE ET CASE À COCHER TRIMESTRE EN COURS -->
     <div class="seances-header-bar">
@@ -541,10 +542,20 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Compteur discret, sous la barre supérieure */
+.compteur-discret {
+  margin: -6px 4px 6px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 12px;
+  color: var(--c-faint);
+  text-align: right;
+}
+
 .seances-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 120px);
+  height: calc(100vh - 120px - 24px); /* 24 px = compteur */
   background: var(--c-surface);
   border-radius: 12px;
   border: 1px solid var(--c-border);
