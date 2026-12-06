@@ -1,17 +1,23 @@
 <template>
-  <p class="compteur-discret">{{ texteCompteur }}</p>
+  <p class="compteur-discret">
+    <CompteurFileActive :actifs="nombreFileActive(patients)" :total="patients.length" />
+    patient{{ patients.length > 1 ? 's' : '' }}
+  </p>
   <div class="patients-main-container">
     <!-- Barre d'actions (Recherche + Bouton Nouveau) -->
     <div class="patients-top-bar">
-      <input 
-        v-model="texteRecherche" 
-        type="search" 
-        placeholder="Rechercher un patient..." 
-        class="search-input"
-      />
-      <button type="button" @click="ajouterPatient" class="btn-add-patient">
-        <span>+</span> Nouveau Patient
-      </button>
+      <CaseFileActive />
+      <div class="patients-top-row">
+        <input 
+          v-model="texteRecherche" 
+          type="search" 
+          placeholder="Rechercher un patient..." 
+          class="search-input"
+        />
+        <button type="button" @click="ajouterPatient" class="btn-add-patient">
+          <span>+</span> Nouveau Patient
+        </button>
+      </div>
     </div>
 
     <BarreClassement
@@ -31,7 +37,7 @@
         v-for="p in patientsFiltres" 
         :key="p.id" 
         class="patient-card-item"
-        :class="{ 'item-liste': modeAffichage === 'liste' }"
+        :class="{ 'item-liste': modeAffichage === 'liste', 'hors-file-active': !estDansFileActive(p) }"
         @click="selectionnerPatient(p)"
       >
         <div class="patient-card-info">
@@ -54,7 +60,7 @@
       </div>
 
       <p v-if="patientsFiltres.length === 0" class="empty-list-text">
-        {{ texteRecherche ? 'Aucun résultat' : 'Aucun patient enregistré' }}
+        {{ texteRecherche ? 'Aucun résultat' : (patients.length > 0 && fileActiveSeule ? 'Aucun patient dans la file active' : 'Aucun patient enregistré') }}
       </p>
     </div>
 
@@ -166,6 +172,17 @@
                   <label>Date du 1er RDV</label>
                   <input v-model="form.datePremierRdv" type="date" class="form-input" />
                 </div>
+
+                <!-- File active : décocher pour sortir ce patient de la file active (fiche conservée) -->
+                <div class="form-row">
+                  <label for="case-file-active" class="label-file-active">File active</label>
+                  <div class="case-file-active">
+                    <input id="case-file-active" v-model="form.fileActive" type="checkbox" />
+                    <span :class="{ 'etat-actif': form.fileActive }" @click="form.fileActive = !form.fileActive">
+                      {{ form.fileActive ? 'Patient dans la file active' : 'Hors de la file active' }}
+                    </span>
+                  </div>
+                </div>
               </fieldset>
 
               <!-- Section 3: Coordonnées -->
@@ -258,7 +275,7 @@
           </div>
 
           <footer class="modal-footer modal-footer-split">
-            <button type="button" @click="demanderSuppressionFiche" class="btn-supprimer-fiche">
+            <button v-if="form.id" type="button" @click="demanderSuppressionFiche" class="btn-supprimer-fiche">
               🗑️ Supprimer cette fiche
             </button>
             <button type="button" @click="fermerDetail" class="btn-primary">Fermer</button>
@@ -273,6 +290,11 @@
       <div class="modal-box-delete">
         <h3>Supprimer le patient ?</h3>
         <p>Êtes-vous sûr de vouloir supprimer <strong>{{ formerNomComplet(patientASupprimer) }}</strong> ? Cette action est irréversible.</p>
+        <p class="note-suppression">
+          ℹ️ Seule la fiche du patient sera détruite : les données saisies au cours de l'année pour ce patient
+          (séances, montants réglés) ne sont pas supprimées. Dans la liste des séances, elles resteront
+          visibles et le patient apparaîtra en rayé.
+        </p>
         <div class="modal-actions">
           <button type="button" @click="patientASupprimer = null" class="btn-cancel">Annuler</button>
           <button type="button" @click="confirmerSuppression" class="btn-confirm-delete">Supprimer</button>
@@ -286,7 +308,9 @@
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { db } from '../db.js'
 import BarreClassement from './BarreClassement.vue'
-import { usePrefsListe, trierPatients } from '../listePatients.js'
+import CaseFileActive from './CaseFileActive.vue'
+import CompteurFileActive from './CompteurFileActive.vue'
+import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
 
 const props = defineProps({
   projectId: {
@@ -332,6 +356,7 @@ const form = reactive({
   prenom: '',
   dateNaissance: '',
   tarifParDefaut: 60.0,
+  fileActive: true,
   datePremierRdv: '',
   adresseLigne1: '',
   adresseLigne2: '',
@@ -458,19 +483,17 @@ const { critere: critereTri, sens: sensTri, mode: modeAffichage, colonnes: nombr
 const patientsTries = computed(() => trierPatients(patients.value, critereTri.value, sensTri.value, formerNomComplet))
 
 const patientsFiltres = computed(() => {
-  if (!texteRecherche.value.trim()) return patientsTries.value
+  let liste = patientsTries.value
+  if (fileActiveSeule.value) liste = liste.filter(estDansFileActive)
+  if (!texteRecherche.value.trim()) return liste
   const query = texteRecherche.value.toLowerCase()
-  return patientsTries.value.filter(p => formerNomComplet(p).toLowerCase().includes(query))
+  return liste.filter(p => formerNomComplet(p).toLowerCase().includes(query))
 })
 
-const texteCompteur = computed(() => {
-  const total = patients.value.length
-  const mot = (n) => `${n} patient${n > 1 ? 's' : ''}`
-  if (texteRecherche.value.trim()) return `${patientsFiltres.value.length} sur ${mot(total)}`
-  return mot(total)
-})
+
 
 const selectionnerPatient = (p) => {
+  instantaneBrouillon = null
   verrouillageMaj = true
   modeGrandesNotes.value = false
   patientSelectionne.value = p
@@ -497,6 +520,7 @@ const selectionnerPatient = (p) => {
     prenom: p.prenom || '',
     dateNaissance: p.dateNaissance || '',
     tarifParDefaut: p.tarifParDefaut ?? 60.0,
+    fileActive: estDansFileActive(p),
     datePremierRdv: p.datePremierRdv || new Date().toISOString().slice(0, 10),
     adresseLigne1: p.adresseLigne1 || '',
     adresseLigne2: p.adresseLigne2 || '',
@@ -511,26 +535,48 @@ const selectionnerPatient = (p) => {
 }
 
 const fermerDetail = () => {
+  instantaneBrouillon = null
   patientSelectionne.value = null
   modeGrandesNotes.value = false
 }
 
+// Nouvelle fiche « brouillon » : elle n'existe pas en base tant que rien n'a été modifié.
+let instantaneBrouillon = null // état du formulaire à l'ouverture, pour détecter la première modification
+let creationEnCours = false
+
+const etatFormulaire = () => JSON.stringify(form)
+
 // Mise à jour automatique en base de données
 watch(form, async (nouveauForm) => {
-  if (verrouillageMaj || !nouveauForm.id) return
+  if (verrouillageMaj) return
 
-  const payload = {
-    nom: nouveauForm.nom,
-    prenom: nouveauForm.prenom,
-    dateNaissance: nouveauForm.dateNaissance,
-    tarifParDefaut: Number(nouveauForm.tarifParDefaut) || 0,
-    datePremierRdv: nouveauForm.datePremierRdv,
-    adresseLigne1: nouveauForm.adresseLigne1,
-    adresseLigne2: nouveauForm.adresseLigne2,
-    email: nouveauForm.email,
-    telephone: nouveauForm.telephone,
-    notes: nouveauForm.notes
+  // Fiche brouillon : première modification => la fiche est réellement créée
+  if (!nouveauForm.id) {
+    if (!instantaneBrouillon || creationEnCours) return
+    if (etatFormulaire() === instantaneBrouillon) return
+    creationEnCours = true
+    try {
+      const newId = await db.patients.add({
+        projectId: props.projectId,
+        numero: patients.value.length + 1,
+        dateCreation: Date.now(),
+        ...payloadDepuisFormulaire(nouveauForm)
+      })
+      instantaneBrouillon = null
+      await chargerDonnees()
+      const cree = patients.value.find(p => p.id === newId)
+      // L'identifiant fait passer au mode « mise à jour » (le watch se redéclenche et enregistre
+      // aussi ce qui a été saisi pendant la création)
+      // (sauf si la fenêtre a été fermée entre-temps : on ne la rouvre pas)
+      if (cree && patientSelectionne.value?.brouillon) patientSelectionne.value = cree
+      form.id = newId
+    } finally {
+      creationEnCours = false
+    }
+    return
   }
+
+  const payload = payloadDepuisFormulaire(nouveauForm)
 
   await db.patients.update(nouveauForm.id, payload)
 
@@ -542,26 +588,49 @@ watch(form, async (nouveauForm) => {
   }
 }, { deep: true })
 
-const ajouterPatient = async () => {
-  const count = patients.value.length
-  const newId = await db.patients.add({
-    projectId: props.projectId,
-    numero: count + 1,
-    nom: 'NOUVEAU',
-    prenom: 'Patient',
-    dateCreation: Date.now(),
-    tarifParDefaut: 60.0,
-    datePremierRdv: new Date().toISOString().slice(0, 10),
+const payloadDepuisFormulaire = (nouveauForm) => ({
+  nom: nouveauForm.nom,
+  prenom: nouveauForm.prenom,
+  dateNaissance: nouveauForm.dateNaissance,
+  tarifParDefaut: Number(nouveauForm.tarifParDefaut) || 0,
+  fileActive: !!nouveauForm.fileActive,
+  datePremierRdv: nouveauForm.datePremierRdv,
+  adresseLigne1: nouveauForm.adresseLigne1,
+  adresseLigne2: nouveauForm.adresseLigne2,
+  email: nouveauForm.email,
+  telephone: nouveauForm.telephone,
+  notes: nouveauForm.notes
+})
+
+// « Nouveau Patient » ouvre une fiche vierge SANS l'enregistrer : elle n'est créée qu'à la première modification.
+// Fermée sans rien changer, elle ne laisse aucune trace.
+const ajouterPatient = () => {
+  verrouillageMaj = true
+  modeGrandesNotes.value = false
+  jourNaissance.value = ''
+  moisNaissance.value = ''
+  anneeNaissance.value = ''
+
+  Object.assign(form, {
+    id: null,
+    nom: '',
+    prenom: '',
     dateNaissance: '',
+    tarifParDefaut: 60.0,
+    fileActive: true, // cochée par défaut à la création
+    datePremierRdv: new Date().toISOString().slice(0, 10),
     adresseLigne1: '',
     adresseLigne2: '',
     email: '',
     telephone: '',
     notes: ''
   })
-  await chargerDonnees()
-  const nouveau = patients.value.find(p => p.id === newId)
-  if (nouveau) selectionnerPatient(nouveau)
+  instantaneBrouillon = etatFormulaire()
+  patientSelectionne.value = { id: null, brouillon: true }
+
+  nextTick(() => {
+    verrouillageMaj = false
+  })
 }
 
 const demanderSuppression = (p) => {
@@ -581,6 +650,15 @@ const confirmerSuppression = async () => {
     fermerDetail()
   }
   if (form.id === id) form.id = null // plus de sauvegarde automatique vers une fiche supprimée
+
+  // Les séances du patient sont conservées. On y garde son nom pour que la liste des séances
+  // puisse l'afficher en rayé une fois la fiche détruite.
+  const nomArchive = formerNomComplet(patientASupprimer.value)
+  const seancesDuPatient = (await db.seances.toArray()).filter(s => String(s.patientId) === String(id))
+  for (const s of seancesDuPatient) {
+    await db.seances.update(s.id, { patientNomArchive: nomArchive })
+  }
+
   await db.patients.delete(id)
   patientASupprimer.value = null
   await chargerDonnees()
@@ -637,12 +715,18 @@ onMounted(() => {
 }
 
 .patients-top-bar {
-  padding: 16px;
+  padding: 12px 16px 16px;
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-page);
   flex-shrink: 0;
+}
+
+.patients-top-row {
+  display: flex;
+  gap: 12px;
 }
 
 .search-input {
@@ -1162,6 +1246,42 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
+/* Patient sorti de la file active : légèrement estompé dans les listes */
+.patient-card-item.hors-file-active {
+  opacity: 0.3;
+}
+
+.case-file-active {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  font-size: 14px;
+  color: var(--c-text);
+}
+
+.case-file-active input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--c-success-2);
+  cursor: pointer;
+}
+
+.case-file-active span {
+  cursor: pointer;
+}
+
+/* Vert « file active » : intitulé, case et état « dans la file active » */
+.form-row label.label-file-active {
+  color: var(--c-success-2);
+  font-weight: 600;
+}
+
+.case-file-active span.etat-actif {
+  color: var(--c-success-2);
+}
+
 .modal-footer-split {
   justify-content: space-between;
   align-items: center;
@@ -1215,6 +1335,16 @@ onMounted(() => {
   font-size: 14px;
   color: var(--c-text-3);
   margin-bottom: 20px;
+}
+
+.modal-box-delete p.note-suppression {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--c-page);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-2);
 }
 
 .modal-actions {

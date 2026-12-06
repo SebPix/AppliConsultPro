@@ -67,7 +67,7 @@
             class="tr-seance"
           >
             <td class="td-patient" @click="ouvrirModalEditer(s)">
-              <strong :class="{ 'unassigned-patient': !s.patientId }">{{ s.patientNom }}</strong>
+              <strong :class="{ 'unassigned-patient': !s.patientId, 'patient-supprime': s.patientSupprime }">{{ s.patientNom }}</strong>
             </td>
             <td class="td-date" @click="ouvrirModalEditer(s)">{{ formerDate(s.date) }}</td>
             <td class="td-payement" @click="ouvrirModalEditer(s)">
@@ -379,7 +379,11 @@ const seancesTriees = computed(() => {
 
     return {
       ...s,
-      patientNom: s.patientId ? formerNomPatient(patient) : 'Patient non attribué',
+      // Fiche patient détruite : on affiche le nom conservé dans la séance, en rayé
+      patientSupprime: !!s.patientId && !patient,
+      patientNom: !s.patientId
+        ? 'Patient non attribué'
+        : (patient ? formerNomPatient(patient) : (s.patientNomArchive || 'Patient supprimé')),
       tarifConvenu,
       couleurVoyant,
       poidsVoyant,
@@ -681,6 +685,11 @@ onMounted(() => {
 }
 
 .seances-table td { padding: 12px 16px; }
+
+.patient-supprime {
+  text-decoration: line-through;
+  color: var(--c-muted);
+}
 
 .unassigned-patient {
   color: var(--c-faint);

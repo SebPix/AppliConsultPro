@@ -9,6 +9,15 @@ export const CRITERES_TRI = [
   { id: 'tarif', label: 'Tarif à la séance' }
 ]
 
+// Une fiche est dans la file active, sauf si la case a été décochée (les fiches anciennes y sont donc).
+export const estDansFileActive = (p) => p.fileActive !== false
+
+// Case « File active » des onglets Patients et Récap patients. Cochée par défaut ; l'état est partagé
+// entre les onglets (il survit au changement d'onglet) mais pas mémorisé d'une session à l'autre.
+export const fileActiveSeule = ref(true)
+
+export const nombreFileActive = (liste) => liste.filter(estDansFileActive).length
+
 const lirePref = (cle, valides, defaut) => {
   try {
     const v = localStorage.getItem(cle)

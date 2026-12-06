@@ -11,14 +11,18 @@
         {{ f.label }}
       </button>
 
-      <!-- Recherche par nom ou prénom (sans tenir compte des accents ni des majuscules) -->
-      <input
-        v-model="texteRecherche"
-        type="search"
-        placeholder="Rechercher un patient..."
-        class="recap-search-input"
-        aria-label="Rechercher un patient"
-      />
+      <!-- Case « File active » au-dessus de la recherche par nom ou prénom
+           (sans tenir compte des accents ni des majuscules) -->
+      <div class="recap-recherche-bloc">
+        <CaseFileActive />
+        <input
+          v-model="texteRecherche"
+          type="search"
+          placeholder="Rechercher un patient..."
+          class="recap-search-input"
+          aria-label="Rechercher un patient"
+        />
+      </div>
     </div>
 
     <!-- Classement et mode d'affichage -->
@@ -45,7 +49,7 @@
           v-for="p in patientsFiltres" 
           :key="p.id" 
           class="recap-card"
-          :class="{ 'item-liste': modeAffichage === 'liste' }"
+          :class="{ 'item-liste': modeAffichage === 'liste', 'hors-file-active': !estDansFileActive(p) }"
           @click="ouvrirDetailPatient(p)"
         >
           <!-- Liste : nom et prénom seulement, colorés selon la situation financière
@@ -79,7 +83,10 @@
 
     <!-- 3. STATISTIQUES PIED DE PAGE -->
     <footer class="stats-footer">
-      <div class="stat-item">Nombre de patients : <strong>{{ patientsFiltres.length }}</strong></div>
+      <div class="stat-item">
+        Nombre de patients :
+        <strong><CompteurFileActive :actifs="nombreFileActive(patients)" :total="patients.length" /></strong>
+      </div>
       <div class="stat-spacer"></div>
       <div class="stat-total">
         Total : 
@@ -219,7 +226,9 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import BarreClassement from './BarreClassement.vue'
-import { usePrefsListe, trierPatients } from '../listePatients.js'
+import CaseFileActive from './CaseFileActive.vue'
+import CompteurFileActive from './CompteurFileActive.vue'
+import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
 import { db } from '../db.js'
 
 const props = defineProps({
@@ -349,6 +358,7 @@ const patientsFiltres = computed(() => {
   const mots = normaliser(texteRecherche.value).split(/\s+/).filter(Boolean)
 
   return patientsTries.value.filter(p => {
+    if (fileActiveSeule.value && !estDansFileActive(p)) return false
     // Tous les mots saisis doivent apparaître dans « NOM Prénom » ou « Prénom NOM »
     if (mots.length) {
       const cible = normaliser(`${p.nom || ''} ${p.prenom || ''} ${p.prenom || ''} ${p.nom || ''}`)
@@ -489,8 +499,15 @@ onMounted(() => {
   background-color: var(--c-page);
 }
 
-.recap-search-input {
+.recap-recherche-bloc {
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.recap-search-input {
   width: 260px;
   max-width: 100%;
   padding: 7px 12px;
@@ -557,6 +574,11 @@ onMounted(() => {
 
 .recap-list.multi-colonnes .recap-card.item-liste {
   padding: 9px 14px;
+}
+
+/* Patient sorti de la file active : légèrement estompé */
+.recap-card.hors-file-active {
+  opacity: 0.3;
 }
 
 .nom-liste {

@@ -27,7 +27,8 @@
         <div class="card-body">
           <h4>
             {{ section.nom }}
-            <span v-if="compteursModules[section.id] !== undefined" class="card-count">({{ compteursModules[section.id] }})</span>
+            <span v-if="section.id === 'patients'" class="card-count">(<CompteurFileActive :actifs="patientsFileActive" :total="totalPatients" />)</span>
+            <span v-else-if="compteursModules[section.id] !== undefined" class="card-count">({{ compteursModules[section.id] }})</span>
           </h4>
           <p>{{ section.description }}</p>
         </div>
@@ -47,8 +48,8 @@
     <!-- LIGNE 1 : Patients enregistrés -->
     <div class="stat-row stat-row-single">
       <div class="stat-inline-group">
-        <span class="stat-label">Patients enregistrés :</span>
-        <span class="stat-value-main">{{ totalPatients ?? 0 }}</span>
+        <span class="stat-label">Patients (file active / enregistrés) :</span>
+        <span class="stat-value-main"><CompteurFileActive :actifs="patientsFileActive" :total="totalPatients" /></span>
       </div>
     </div>
 
@@ -112,6 +113,8 @@
 
 <script setup>
 import { computed } from 'vue'
+import CompteurFileActive from './CompteurFileActive.vue'
+import { nombreFileActive } from '../listePatients.js'
 
 const props = defineProps({
   projectId: {
@@ -201,6 +204,8 @@ const getMontantVerse = (s) => {
 
 // Total des patients du projet
 const totalPatients = computed(() => patientsDuProjet.value.length)
+// Patients de la file active (case « File active » de leur fiche)
+const patientsFileActive = computed(() => nombreFileActive(patientsDuProjet.value))
 
 // Total Solde (Payé - Dû) du projet à ce jour
 const totalSolde = computed(() => {
