@@ -89,6 +89,9 @@ watch(requirePasswordOnLaunch, (newVal) => {
   setAskEveryLaunch(newVal) // coffre chiffré : oublie ou mémorise la clé sur cet appareil
 })
 
+// Numéro de version (défini dans package.json, injecté à la compilation par vite.config.js)
+const versionApp = __APP_VERSION__
+
 // Vide le cache de l'application (service worker + caches) puis recharge la dernière version.
 // Les données (IndexedDB, localStorage) ne sont pas touchées.
 const forcerMiseAJour = async () => {
@@ -935,7 +938,7 @@ const gererSwipe = () => {
           <button 
             @click="afficherPreferences = true" 
             class="btn-icon" 
-            title="Préférences Système"
+            title="Préférences"
             style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 2rem; line-height: 1; padding: 0;"
           >
             <span style="display: inline-block; transform: translateY(-2px);">⚙</span>
@@ -1287,7 +1290,7 @@ const gererSwipe = () => {
     <div v-if="afficherPreferences" class="modal-backdrop">
       <div class="modal-box">
         <header class="modal-header">
-          <h3><span style="font-size: 1.2em; vertical-align: middle; margin-right: 10px;">⚙️</span> Préférences Système</h3>
+          <h3><span style="font-size: 1.2em; vertical-align: middle; margin-right: 10px;">⚙️</span> Préférences</h3>
           <button @click="afficherPreferences = false" class="btn-close">✕</button>
         </header>
 
@@ -1314,6 +1317,7 @@ const gererSwipe = () => {
           </div>
 
           <div class="pref-group pref-update-group">
+            <p class="pref-version">version en cours : {{ versionApp }}</p>
             <button @click="forcerMiseAJour" class="btn-secondary-action">
               🔄 Forcer la mise à jour de l'application
             </button>
@@ -1985,6 +1989,18 @@ html, body, #app {
   font-size: 14px;
   font-weight: 600;
   color: #334155;
+}
+
+.pref-update-group {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0; /* barre de séparation au-dessus de « Forcer la mise à jour » */
+}
+
+.pref-version {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0 0 8px;
 }
 
 .pref-desc {

@@ -1,8 +1,24 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// Numéro de version affiché dans l'appli (Préférences).
+// Règle : il doit toujours correspondre au numéro du dossier de travail (ex. « AppliDodo-PWA.1.4.1 » -> 1.4.1).
+// On le lit donc dans le nom du dossier ; à défaut, dans package.json. Un avertissement signale tout écart.
+const versionPackage = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')).version
+const versionDossier = basename(dirname(fileURLToPath(import.meta.url))).match(/(\d+\.\d+\.\d+)\s*$/)?.[1]
+const version = versionDossier || versionPackage
+if (versionDossier && versionDossier !== versionPackage) {
+  console.warn(`\n⚠️  Version du dossier (${versionDossier}) différente de package.json (${versionPackage}) : corrigez package.json.\n`)
+}
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(version)
+  },
   base: '/AppliConsultPro/', // Assure-toi que c'est bien le nom exact de ton dépôt GitHub
   plugins: [
     vue(),

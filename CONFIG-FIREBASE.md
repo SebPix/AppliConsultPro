@@ -55,7 +55,7 @@ npm run deploy       # publie sur GitHub Pages
 
 ## 7. Premier usage (propriétaire)
 
-1. Ouvrez l'appli → ⚙️ **Préférences Système** → **Synchronisation sécurisée** → **Se connecter avec Google**.
+1. Ouvrez l'appli → ⚙️ **Préférences** → **Synchronisation sécurisée** → **Se connecter avec Google**.
 2. Choisissez une **phrase secrète** (≥ 10 caractères) et un **indice**, puis **Créer le coffre**.
    Vos données actuelles sont chiffrées puis envoyées.
 3. Sur chaque autre appareil (iPad, iPhone, MacBook) : même procédure, connexion avec le même compte Google,
@@ -67,7 +67,7 @@ npm run deploy       # publie sur GitHub Pages
 ## 8. Inviter une personne
 
 1. L'invité ouvre l'appli, se connecte avec **son** compte Google, puis clique sur **Demander l'accès**.
-2. Vous (propriétaire) : Préférences Système → **Accès invités** → **Approuver**.
+2. Vous (propriétaire) : Préférences → **Accès invités** → **Approuver**.
 3. Vous lui transmettez la **phrase secrète par un autre canal** (de vive voix, jamais dans le même e-mail).
 4. Pour retirer un invité : **Révoquer**. S'il connaissait la phrase, changez-la aussi (**Changer la phrase secrète**).
 
