@@ -3,6 +3,9 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { db } from './db.js' // Importation de la base Dexie / IndexedDB
 
 import LockScreen from './components/LockScreen.vue'
+import SecureLock from './components/SecureLock.vue'
+import SyncSettings from './components/SyncSettings.vue'
+import { session, initSession, notifyChange, setAskEveryLaunch } from './sync/session.js'
 import AccueilView from './components/AccueilView.vue'
 import PatientsView from './components/PatientsView.vue'
 import RecapPatientsView from './components/RecapPatientsView.vue'
@@ -83,6 +86,7 @@ const handleAuthenticated = () => {
 
 watch(requirePasswordOnLaunch, (newVal) => {
   localStorage.setItem('app_require_password_on_launch', newVal.toString())
+  setAskEveryLaunch(newVal) // coffre chiffré : oublie ou mémorise la clé sur cet appareil
 })
 
 // ==========================================
@@ -316,6 +320,8 @@ const deleteSelectedSaves = () => {
 // 7. LIFECYCLE ET WATCHERS
 // ==========================================
 onMounted(async () => {
+  initSession() // verrouillage chiffré + synchronisation (n'empêche pas le chargement local)
+
   const requirePassword = localStorage.getItem('app_require_password_on_launch') === 'true'
   const auth = localStorage.getItem('app_authenticated')
 
@@ -352,7 +358,20 @@ onMounted(async () => {
 
 watch(projects, (newVal) => {
   localStorage.setItem('appli_projects', JSON.stringify(newVal))
+  notifyChange()
 }, { deep: true })
+
+// Des données venant d'un autre appareil viennent d'être appliquées : on recharge l'affichage
+watch(() => session.remoteVersion, async () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('appli_projects') || '[]')
+    projects.value = parsed.map(p => ({ id: Number(p.id), nom: p.nom || p.name || 'Nom du projet' }))
+  } catch (e) { /* on garde la liste en mémoire */ }
+  if (projects.value.length === 0) projects.value = [{ id: Date.now(), nom: 'Nom du projet' }]
+  if (!projects.value.some(p => p.id === activeProjectId.value)) activeProjectId.value = projects.value[0].id
+  appKey.value++
+  await chargerDonneesProjetActif()
+})
 
 watch(activeProjectId, async (newVal) => {
   if (newVal) {
@@ -451,7 +470,7 @@ const restaurerDonneesEnBase = async (dataMap, targetProjectId) => {
   if (Array.isArray(dataMap.patients)) {
     for (const p of dataMap.patients) {
       const oldId = p.id
-      const { id, ...patientData } = p
+      const { id, uuid, updatedAt, ...patientData } = p // nouvel identifiant de synchro
       patientData.projectId = targetProjectId
       const newPatientId = await db.patients.add(patientData)
       if (oldId) {
@@ -463,7 +482,7 @@ const restaurerDonneesEnBase = async (dataMap, targetProjectId) => {
   // 2. Ré-insérer les séances avec l'ID patient ré-attribué
   if (Array.isArray(dataMap.seances)) {
     for (const s of dataMap.seances) {
-      const { id, ...seanceData } = s
+      const { id, uuid, updatedAt, ...seanceData } = s
       seanceData.projectId = targetProjectId
       if (seanceData.patientId && patientIdMap[seanceData.patientId]) {
         seanceData.patientId = patientIdMap[seanceData.patientId]
@@ -475,7 +494,7 @@ const restaurerDonneesEnBase = async (dataMap, targetProjectId) => {
   // 3. Ré-insérer les factures (si existantes)
   if (db.factures && Array.isArray(dataMap.factures)) {
     for (const f of dataMap.factures) {
-      const { id, ...factureData } = f
+      const { id, uuid, updatedAt, ...factureData } = f
       factureData.projectId = targetProjectId
       if (factureData.patientId && patientIdMap[factureData.patientId]) {
         factureData.patientId = patientIdMap[factureData.patientId]
@@ -817,7 +836,7 @@ const validerImportation = async () => {
 // Ajoute uniquement une liste de patients dans le projet cible
 const ajouterPatientsAuProjet = async (targetProjectId, patientsList) => {
   for (const p of patientsList) {
-    const { id, ...patientData } = p
+    const { id, uuid, updatedAt, ...patientData } = p
     patientData.projectId = targetProjectId
     await db.patients.add(patientData)
   }
@@ -875,7 +894,10 @@ const gererSwipe = () => {
 </script>
 
 <template>
-  <LockScreen v-if="!isAuthenticated" @authenticated="handleAuthenticated" />
+  <!-- Coffre chiffré présent : verrouillage par phrase secrète. Sinon : ancien mot de passe. -->
+  <SecureLock v-if="session.vaultLocal && session.ready && !session.unlocked" />
+  <div v-else-if="session.vaultLocal && !session.ready"></div>
+  <LockScreen v-else-if="!session.vaultLocal && !isAuthenticated" @authenticated="handleAuthenticated" />
 
   <div v-else class="app-container" :class="{ 'sidebar-collapsed': sidebarReduite }">
     <!-- Navigation latérale -->
@@ -1252,18 +1274,20 @@ const gererSwipe = () => {
         <div class="preferences-body">
           <div class="pref-group">
             <label>Stockage local</label>
-            <p class="pref-desc">Vos données et sauvegardes manuelles sont enregistrées en toute sécurité dans la mémoire de votre navigateur.</p>
+            <p class="pref-desc">Vos données et sauvegardes manuelles sont enregistrées dans la mémoire de votre navigateur sur cet appareil.</p>
           </div>
+
+          <SyncSettings />
 
           <div class="pref-group pref-checkbox-group">
             <label class="checkbox-label">
               <input type="checkbox" v-model="requirePasswordOnLaunch" />
-              <span>Demander mon mot de passe à l'ouverture</span>
+              <span>{{ session.vaultLocal ? "Demander ma phrase secrète à l'ouverture" : "Demander mon mot de passe à l'ouverture" }}</span>
             </label>
-            <p class="pref-desc">Si cette option est activée, le mot de passe vous sera demandé à chaque ouverture de l'application.</p>
+            <p class="pref-desc">Si cette option est activée, {{ session.vaultLocal ? 'la phrase secrète vous sera demandée' : 'le mot de passe vous sera demandé' }} à chaque ouverture de l'application. Sinon, cet appareil s'en souvient jusqu'au verrouillage manuel.</p>
           </div>
 
-          <div class="pref-group pref-password-group">
+          <div v-if="!session.vaultLocal" class="pref-group pref-password-group">
             <button @click="openChangePasswordModal" class="btn-secondary-action">
               🔑 Modifier le mot de passe
             </button>

@@ -22,3 +22,6 @@ dist-ssr
 *.nproj
 *.sln
 *.sw?
+
+# Copie personnelle des règles (contient une adresse e-mail) : ne jamais publier
+firestore.rules.local

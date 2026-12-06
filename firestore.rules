@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// ============================================================================
+// RÈGLES DE SÉCURITÉ FIRESTORE — à coller dans la console Firebase
+// (Firestore Database > Règles > Publier)
+//
+// ⚠️ AVANT DE PUBLIER : remplacez REMPLACER@exemple.com par l'adresse Google du
+//    PROPRIÉTAIRE, en minuscules. Ne commitez pas votre vraie adresse dans le
+//    dépôt public : collez la version personnalisée directement dans la console.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return signedIn() && request.auth.token.email.lower() == 'REMPLACER@exemple.com';
+    }
+
+    // Invité approuvé par le propriétaire
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/vaults/main/members/$(request.auth.uid));
+    }
+
+    function allowed() {
+      return isOwner() || isMember();
+    }
+
+    // Clé de données enveloppée par la phrase secrète (illisible sans elle) + indice
+    match /vaults/main/meta/vault {
+      allow read: if allowed();
+      allow write: if isOwner();
+    }
+
+    // Fiches chiffrées : le serveur ne voit que du texte chiffré et une date
+    match /vaults/main/docs/{id} {
+      allow read: if allowed();
+      allow create, update: if allowed()
+        && request.resource.data.keys().hasOnly(['u', 's', 'iv', 'ct', 'del'])
+        && request.resource.data.s == request.time
+        && request.resource.data.u is number
+        && (
+          request.resource.data.del == true
+          || (request.resource.data.iv is string
+              && request.resource.data.ct is string
+              && request.resource.data.ct.size() < 900000)
+        );
+      allow delete: if isOwner();
+    }
+
+    // Invités approuvés
+    match /vaults/main/members/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow write: if isOwner();
+    }
+
+    // Demandes d'accès : chacun peut déposer SA demande, le propriétaire les gère
+    match /vaults/main/requests/{uid} {
+      allow read, delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'at'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.at == request.time;
+    }
+
+    // Tout le reste est interdit
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

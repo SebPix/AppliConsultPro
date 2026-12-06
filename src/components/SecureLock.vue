@@ -1,0 +1,140 @@
+<script setup>
+import { ref, watch } from 'vue'
+import { session, unlockWithPassphrase } from '../sync/session.js'
+
+const passphrase = ref('')
+const error = ref('')
+const busy = ref(false)
+const showText = ref(false)
+const showHint = ref(false)
+
+watch(passphrase, () => { if (error.value) error.value = '' })
+
+const handleUnlock = async () => {
+  if (!passphrase.value || busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await unlockWithPassphrase(passphrase.value)
+    passphrase.value = ''
+  } catch (e) {
+    error.value = e.code === 'wrong-passphrase' ? 'Phrase secrète incorrecte.' : (e.message || 'Erreur de déverrouillage')
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="lock-container">
+    <div class="lock-card">
+      <h2>🔒 Espace Sécurisé</h2>
+      <p>Entrez votre phrase secrète pour accéder à AppliConsultPro.</p>
+
+      <form @submit.prevent="handleUnlock" class="lock-form">
+        <div class="lock-row">
+          <input
+            :type="showText ? 'text' : 'password'"
+            v-model="passphrase"
+            placeholder="Phrase secrète..."
+            class="lock-input"
+            autocomplete="current-password"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            autofocus
+          />
+          <button type="button" class="lock-eye" @click="showText = !showText"
+                  :title="showText ? 'Masquer' : 'Afficher'">{{ showText ? '🙈' : '👁️' }}</button>
+        </div>
+        <button type="submit" class="lock-btn" :disabled="busy || !passphrase">
+          {{ busy ? 'Vérification…' : 'Valider' }}
+        </button>
+      </form>
+
+      <p v-if="error" class="error-msg">{{ error }}</p>
+
+      <div class="hint-zone">
+        <button v-if="session.hint" type="button" class="hint-btn" @click="showHint = !showHint">
+          💡 {{ showHint ? "Masquer l'indice" : "Afficher l'indice" }}
+        </button>
+        <p v-if="showHint && session.hint" class="hint-text">{{ session.hint }}</p>
+        <p v-if="!session.hint" class="hint-none">Aucun indice n'a été enregistré.</p>
+      </div>
+
+      <p class="lock-foot">
+        La phrase secrète ne peut pas être récupérée si elle est perdue : les données synchronisées seraient illisibles.
+      </p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.lock-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  width: 100vw;
+  background-color: #f1f5f9;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+}
+.lock-card {
+  background: white;
+  padding: 2.5rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  text-align: center;
+  max-width: 420px;
+  width: 90%;
+}
+.lock-card h2 { margin-bottom: 0.5rem; color: #1e293b; }
+.lock-card p { color: #64748b; font-size: 14px; margin-bottom: 1.2rem; }
+.lock-form { display: flex; flex-direction: column; gap: 12px; }
+.lock-row { display: flex; gap: 8px; }
+.lock-input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+  min-width: 0;
+}
+.lock-input:focus { border-color: #3b82f6; }
+.lock-eye {
+  width: 46px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.lock-btn {
+  padding: 12px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lock-btn:disabled { opacity: 0.6; cursor: default; }
+.lock-btn:hover:not(:disabled) { background-color: #2563eb; }
+.error-msg { color: #ef4444 !important; font-size: 13px; margin-top: 10px; }
+.hint-zone { margin-top: 0.4rem; }
+.hint-btn {
+  background: none; border: none; color: #3b82f6; cursor: pointer; font-size: 14px; padding: 6px;
+}
+.hint-text {
+  background: #fefce8; border: 1px solid #fde68a; color: #713f12 !important;
+  border-radius: 8px; padding: 10px 12px; margin-top: 6px; font-size: 14px;
+}
+.hint-none { font-size: 12px !important; color: #94a3b8 !important; }
+.lock-foot { font-size: 12px !important; color: #94a3b8 !important; margin-top: 1rem; margin-bottom: 0 !important; }
+</style>
