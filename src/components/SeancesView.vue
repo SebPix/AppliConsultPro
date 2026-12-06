@@ -366,7 +366,7 @@ const seancesTriees = computed(() => {
     const tarifConvenu = Number(s.tarif ?? s.tarifConvenu ?? patient?.tarifParDefaut ?? 0.0)
     const montantPaye = Number(s.montant ?? 0)
 
-    let couleurVoyant = '#1e293b'
+    let couleurVoyant = 'var(--c-text)'
     let poidsVoyant = 1
     if (montantPaye < tarifConvenu) {
       couleurVoyant = '#ef4444'
@@ -545,9 +545,9 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 120px);
-  background: white;
+  background: var(--c-surface);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   overflow: hidden;
 }
 
@@ -556,14 +556,14 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border-bottom: 1px solid var(--c-border);
+  background-color: var(--c-surface);
 }
 
 .seances-header-bar h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--c-text-strong);
   margin: 0;
 }
 
@@ -572,26 +572,26 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  background-color: #f8fafc;
+  border-bottom: 1px solid var(--c-border);
+  background-color: var(--c-page);
 }
 
 .btn-filter-period {
   padding: 8px 14px;
-  border: 1px solid #cbd5e1;
-  background: white;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-filter-period.active {
-  background-color: #c1e6f7;
-  border-color: #93c5fd;
-  color: #0f172a;
+  background-color: var(--c-tint-sky);
+  border-color: var(--c-bd-blue-2);
+  color: var(--c-text-strong);
   font-weight: 700;
 }
 
@@ -601,7 +601,7 @@ onMounted(() => {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
   user-select: none;
 }
@@ -639,25 +639,25 @@ onMounted(() => {
 .seances-table th {
   position: sticky;
   top: 0;
-  background: #f1f5f9;
+  background: var(--c-hover);
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 700;
-  color: #475569;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--c-text-3);
+  border-bottom: 1px solid var(--c-border);
   user-select: none;
 }
 
 .th-sortable { cursor: pointer; }
-.th-sortable:hover { background: #e2e8f0; }
+.th-sortable:hover { background: var(--c-track); }
 
 .sort-arrow {
   font-size: 10px;
-  color: #2563eb;
+  color: var(--c-link);
 }
 
 .tr-seance {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--c-border-soft);
   transition: background 0.15s;
 }
 
@@ -666,13 +666,13 @@ onMounted(() => {
 }
 
 .tr-seance:hover td:not(.td-actions) { 
-  background-color: #f8fafc; 
+  background-color: var(--c-page); 
 }
 
 .seances-table td { padding: 12px 16px; }
 
 .unassigned-patient {
-  color: #94a3b8;
+  color: var(--c-faint);
   font-weight: 400;
   font-style: italic;
 }
@@ -683,7 +683,7 @@ onMounted(() => {
 }
 
 .pay-moyen { font-size: 14px; }
-.pay-trimestre { font-size: 11px; color: #64748b; }
+.pay-trimestre { font-size: 11px; color: var(--c-muted); }
 
 .text-right { text-align: right; }
 .text-center { text-align: center; }
@@ -728,14 +728,14 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border-top: 1px solid var(--c-border);
   font-size: 14px;
-  color: #334155;
+  color: var(--c-text-2);
 }
 
 .stat-spacer { flex: 1; }
-.stat-separator { color: #cbd5e1; }
+.stat-separator { color: var(--c-border-strong); }
 
 .empty-state {
   height: 100%;
@@ -743,7 +743,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: var(--c-faint);
   gap: 10px;
   padding: 40px;
 }
@@ -761,7 +761,7 @@ onMounted(() => {
 }
 
 .modal-box {
-  background: white;
+  background: var(--c-surface);
   padding: 24px;
   border-radius: 12px;
   max-width: 450px;
@@ -773,12 +773,12 @@ onMounted(() => {
 
 .modal-box h3 {
   margin-bottom: 16px;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .modal-box p {
   font-size: 14px;
-  color: #475569;
+  color: var(--c-text-3);
   margin-bottom: 20px;
 }
 
@@ -801,13 +801,13 @@ onMounted(() => {
 .form-group label {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: var(--c-text-3);
   text-align: center;
 }
 
 .form-input {
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 14px;
   width: 100%;
@@ -825,8 +825,8 @@ onMounted(() => {
 }
 
 .btn-step-side {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   width: 34px;
   height: 34px;
@@ -836,15 +836,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #334155;
+  color: var(--c-text-2);
   transition: background 0.15s, border-color 0.15s;
   flex-shrink: 0;
 }
 
 .btn-step-side:hover {
-  background: #e2e8f0;
+  background: var(--c-track);
   border-color: #94a3b8;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .btn-step-side:active {
@@ -877,8 +877,8 @@ onMounted(() => {
 
 .btn-cancel {
   padding: 8px 16px;
-  border: 1px solid #cbd5e1;
-  background: white;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
   border-radius: 6px;
   cursor: pointer;
 }

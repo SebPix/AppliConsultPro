@@ -71,7 +71,7 @@ const handleLogin = () => {
   align-items: center;
   height: 100vh;
   width: 100vw;
-  background-color: #f1f5f9;
+  background-color: var(--c-hover);
   position: fixed;
   top: 0;
   left: 0;
@@ -79,7 +79,7 @@ const handleLogin = () => {
 }
 
 .lock-card {
-  background: white;
+  background: var(--c-surface);
   padding: 2.5rem;
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
@@ -90,11 +90,11 @@ const handleLogin = () => {
 
 .lock-card h2 {
   margin-bottom: 0.5rem;
-  color: #1e293b;
+  color: var(--c-text);
 }
 
 .lock-card p {
-  color: #64748b;
+  color: var(--c-muted);
   font-size: 14px;
   margin-bottom: 1.5rem;
 }
@@ -107,7 +107,7 @@ const handleLogin = () => {
 
 .lock-input {
   padding: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 16px;
   outline: none;
@@ -135,7 +135,7 @@ const handleLogin = () => {
 }
 
 .error-msg {
-  color: #ef4444;
+  color: var(--c-danger-2);
   font-size: 13px;
   margin-top: 10px;
 }

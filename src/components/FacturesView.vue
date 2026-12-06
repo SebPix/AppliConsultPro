@@ -277,7 +277,7 @@
 
         <!-- FEUILLE STRICTE A4 -->
         <div class="a4-page-container">
-          <div class="a4-page" id="facture-a4">
+          <div class="a4-page theme-light-scope" id="facture-a4">
             <!-- En-tête -->
             <div class="a4-header">
               <div class="a4-header-right">
@@ -622,7 +622,7 @@ onMounted(() => {
 
 .divider {
   border: none;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--c-border);
 }
 
 .section-block h3 {
@@ -650,16 +650,16 @@ onMounted(() => {
 .form-group label {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .form-input {
   padding: 8px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   font-size: 14px;
-  color: #1e293b;
-  background-color: #ffffff;
+  color: var(--c-text);
+  background-color: var(--c-surface);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -696,8 +696,8 @@ input[type=number] {
   top: 100%;
   left: 0;
   right: 0;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   margin-top: 4px;
   padding: 0;
@@ -711,9 +711,9 @@ input[type=number] {
 .suggestions-list li {
   padding: 8px 12px;
   font-size: 13px;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--c-border-soft);
 }
 
 .suggestions-list li:last-child {
@@ -721,8 +721,8 @@ input[type=number] {
 }
 
 .suggestions-list li:hover {
-  background-color: #f1f5f9;
-  color: #2563eb;
+  background-color: var(--c-hover);
+  color: var(--c-link);
 }
 
 /* ==========================================
@@ -735,8 +735,8 @@ input[type=number] {
 }
 
 .ligne-item-card {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border: 1px solid var(--c-border);
   border-radius: 8px;
   padding: 14px;
   display: flex;
@@ -791,9 +791,9 @@ input[type=number] {
 }
 
 .btn-stepper {
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  background-color: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
+  color: var(--c-text-2);
   font-weight: bold;
   padding: 6px 12px;
   border-radius: 4px;
@@ -802,25 +802,25 @@ input[type=number] {
 }
 
 .btn-stepper:hover {
-  background-color: #e2e8f0;
+  background-color: var(--c-track);
 }
 
 /* ==========================================
    5. BOÎTES D'INFORMATION & ACTIONS
    ========================================== */
 .info-box {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border: 1px solid var(--c-border);
   border-radius: 8px;
   padding: 12px;
   font-size: 13px;
-  color: #334155;
+  color: var(--c-text-2);
   line-height: 1.5;
 }
 
 .info-box-title {
   font-weight: 700;
-  color: #64748b;
+  color: var(--c-muted);
   margin-bottom: 4px;
 }
 
@@ -829,9 +829,9 @@ input[type=number] {
   bottom: 0;
   left: 290px;
   right: 0;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--c-overlay);
   backdrop-filter: blur(8px);
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--c-border);
   padding: 12px 24px;
   display: flex;
   justify-content: center;
@@ -863,15 +863,15 @@ input[type=number] {
 
 .btn-secondary {
   padding: 6px 12px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .btn-secondary:hover { 
-  background-color: #f1f5f9; 
+  background-color: var(--c-hover); 
 }
 
 .btn-primary-lg {
@@ -910,8 +910,8 @@ input[type=number] {
 
 .btn-secondary-sm {
   padding: 4px 8px;
-  background: white;
-  border: 1px solid #cbd5e1;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
   border-radius: 4px;
   font-size: 12px;
   cursor: pointer;
@@ -928,11 +928,11 @@ input[type=number] {
   border: none;
   font-size: 18px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .btn-close:hover {
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 /* ==========================================
@@ -952,7 +952,7 @@ input[type=number] {
 }
 
 .modal-box {
-  background: white;
+  background: var(--c-surface);
   border-radius: 12px;
   width: 90%;
   max-width: 500px;
@@ -967,7 +967,7 @@ input[type=number] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--c-border);
   padding-bottom: 12px;
 }
 
@@ -986,7 +986,7 @@ input[type=number] {
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--c-border);
   padding-top: 12px;
 }
 
@@ -998,7 +998,7 @@ input[type=number] {
 
 .form-stack h4 {
   font-size: 12px;
-  color: #64748b;
+  color: var(--c-muted);
   margin-top: 6px;
 }
 
@@ -1015,7 +1015,7 @@ input[type=number] {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background-color: #f8fafc;
+  background-color: var(--c-page);
   border-radius: 6px;
   font-size: 13px;
 }
@@ -1042,7 +1042,7 @@ input[type=number] {
 .a4-page-container {
   display: flex;
   justify-content: center;
-  background-color: #f1f5f9;
+  background-color: var(--c-hover);
   padding: 20px;
   border-radius: 8px;
   max-height: 75vh;
@@ -1052,7 +1052,7 @@ input[type=number] {
 .a4-page {
   width: 575px;
   min-height: 800px;
-  background: white;
+  background: var(--c-surface);
   padding: 30px;
   border: 2px solid #0d0d0d;
   box-shadow: 0 10px 25px rgba(0,0,0,0.1);
@@ -1130,7 +1130,7 @@ input[type=number] {
   font-size: 11px;
   height: 28px;
   align-items: center;
-  border-bottom: 1px dashed #e2e8f0;
+  border-bottom: 1px dashed var(--c-border);
 }
 
 .a4-footer-row {
@@ -1180,7 +1180,7 @@ input[type=number] {
 
 .a4-mentions-legales {
   font-size: 9px;
-  color: #475569;
+  color: var(--c-text-3);
   text-align: right;
   line-height: 1.3;
 }
@@ -1217,7 +1217,7 @@ input[type=number] {
 .flex-2 { flex: 2; }
 .w-200 { width: 200px; }
 .w-100 { width: 100px; }
-.text-muted { color: #94a3b8; }
+.text-muted { color: var(--c-faint); }
 
 @media print {
   body * {

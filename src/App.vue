@@ -6,6 +6,7 @@ import LockScreen from './components/LockScreen.vue'
 import SecureLock from './components/SecureLock.vue'
 import SyncSettings from './components/SyncSettings.vue'
 import { session, initSession, notifyChange, setAskEveryLaunch } from './sync/session.js'
+import { getTheme, setTheme } from './theme.js'
 import AccueilView from './components/AccueilView.vue'
 import PatientsView from './components/PatientsView.vue'
 import RecapPatientsView from './components/RecapPatientsView.vue'
@@ -89,6 +90,15 @@ watch(requirePasswordOnLaunch, (newVal) => {
   setAskEveryLaunch(newVal) // coffre chiffré : oublie ou mémorise la clé sur cet appareil
 })
 
+// Apparence : automatique (selon l'appareil), clair ou sombre — propre à chaque appareil
+const optionsApparence = [
+  { id: 'auto', label: "Automatique (selon l'appareil)" },
+  { id: 'light', label: 'Clair' },
+  { id: 'dark', label: 'Sombre' }
+]
+const apparence = ref(getTheme())
+watch(apparence, (choix) => setTheme(choix))
+
 // Numéro de version (défini dans package.json, injecté à la compilation par vite.config.js)
 const versionApp = __APP_VERSION__
 
@@ -122,7 +132,7 @@ const appKey = ref(0)
 const fileInputRef = ref(null)
 
 const sections = [
-  { id: 'accueil', nom: 'Accueil', couleur: '#000000', description: "Vue d'ensemble et accès rapide" },
+  { id: 'accueil', nom: 'Accueil', couleur: 'var(--c-dot-accueil)', description: "Vue d'ensemble et accès rapide" },
   { id: 'patients', nom: 'Patients', couleur: '#1fcfc6', description: 'Gestion du répertoire patientèle' },
   { id: 'recapPatients', nom: 'Récap Patients', couleur: '#1f91cf', description: 'Synthèse et statistiques par patient' },
   { id: 'seances', nom: 'Séances', couleur: '#f2cc0f', description: 'Journal des rendez-vous et règlements' },
@@ -971,7 +981,7 @@ const gererSwipe = () => {
         <div class="top-bar-left">
           <h1 
             :style="{ 
-              color: currentTab === 'accueil' ? '#8f1818' : '#0f172a',
+              color: currentTab === 'accueil' ? 'var(--c-brand)' : 'var(--c-text-strong)',
               cursor: currentTab === 'accueil' ? 'pointer' : 'default'
             }"
             @click="currentTab === 'accueil' ? openProjectModal() : null"
@@ -1059,7 +1069,7 @@ const gererSwipe = () => {
           </div>
 
           <!-- === SECTION EXPORT / IMPORT === -->
-          <hr style="margin: 20px 0; border: none; border-top: 1px solid #e2e8f0;" />
+          <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--c-border);" />
 
           <div class="export-import-section">
             <label style="font-weight: 600; display: block; margin-bottom: 8px;">
@@ -1120,7 +1130,7 @@ const gererSwipe = () => {
         </header>
 
         <div class="modal-body" style="padding: 16px 0;">
-          <p style="margin-bottom: 16px; font-size: 14px; color: #475569;">
+          <p style="margin-bottom: 16px; font-size: 14px; color: var(--c-text-3);">
             Fichier détecté : <strong>{{ importProjectName }}</strong>
           </p>
 
@@ -1134,16 +1144,16 @@ const gererSwipe = () => {
                 gap: '12px',
                 padding: '12px',
                 border: '1px solid',
-                borderColor: importOption === 'full' ? '#2563eb' : '#cbd5e1',
+                borderColor: importOption === 'full' ? '#2563eb' : 'var(--c-border-strong)',
                 borderRadius: '8px',
-                backgroundColor: importOption === 'full' ? '#eff6ff' : '#ffffff',
+                backgroundColor: importOption === 'full' ? 'var(--c-tint-blue)' : 'var(--c-surface)',
                 cursor: 'pointer'
               }"
             >
               <input type="radio" v-model="importOption" value="full" style="margin-top: 3px;" />
               <div>
-                <strong style="display: block; font-size: 14px; color: #0f172a;">Importer tout le projet</strong>
-                <span style="font-size: 12px; color: #64748b;">
+                <strong style="display: block; font-size: 14px; color: var(--c-text-strong);">Importer tout le projet</strong>
+                <span style="font-size: 12px; color: var(--c-muted);">
                   Crée un nouveau projet indépendant contenant les patients, séances et factures.
                 </span>
               </div>
@@ -1158,16 +1168,16 @@ const gererSwipe = () => {
                 gap: '12px',
                 padding: '12px',
                 border: '1px solid',
-                borderColor: importOption === 'patients' ? '#2563eb' : '#cbd5e1',
+                borderColor: importOption === 'patients' ? '#2563eb' : 'var(--c-border-strong)',
                 borderRadius: '8px',
-                backgroundColor: importOption === 'patients' ? '#eff6ff' : '#ffffff',
+                backgroundColor: importOption === 'patients' ? 'var(--c-tint-blue)' : 'var(--c-surface)',
                 cursor: 'pointer'
               }"
             >
               <input type="radio" v-model="importOption" value="patients" style="margin-top: 3px;" />
               <div>
-                <strong style="display: block; font-size: 14px; color: #0f172a;">Sélection sur mesure des fiches patients</strong>
-                <span style="font-size: 12px; color: #64748b;">
+                <strong style="display: block; font-size: 14px; color: var(--c-text-strong);">Sélection sur mesure des fiches patients</strong>
+                <span style="font-size: 12px; color: var(--c-muted);">
                   Fusionne uniquement les patients sélectionnés dans le projet actif actuel (« {{ currentProjectName }} »).
                 </span>
               </div>
@@ -1175,12 +1185,12 @@ const gererSwipe = () => {
           </div>
 
           <!-- LISTE DES PATIENTS AVEC SÉLECTION MULTIPLE (Affichée uniquement si option "patients" active) -->
-          <div v-if="importOption === 'patients'" class="patients-selector-box" style="margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+          <div v-if="importOption === 'patients'" class="patients-selector-box" style="margin-top: 16px; border-top: 1px solid var(--c-border); padding-top: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-weight: 600; font-size: 13px; color: #334155;">
+              <span style="font-weight: 600; font-size: 13px; color: var(--c-text-2);">
                 Patients à importer ({{ selectedPatientIds.length }} / {{ patientsImportables.length }})
               </span>
-              <label style="font-size: 12px; color: #2563eb; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+              <label style="font-size: 12px; color: var(--c-link); cursor: pointer; display: flex; align-items: center; gap: 4px;">
                 <input type="checkbox" v-model="isAllPatientsSelected" />
                 Tout sélectionner / décocher
               </label>
@@ -1189,12 +1199,12 @@ const gererSwipe = () => {
             <div 
               v-if="patientsImportables.length > 0" 
               class="patients-scroll-list"
-              style="max-height: 180px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; background-color: #f8fafc;"
+              style="max-height: 180px; overflow-y: auto; border: 1px solid var(--c-border-strong); border-radius: 6px; padding: 6px; background-color: var(--c-page);"
             >
               <div 
                 v-for="patient in patientsImportables" 
                 :key="patient.id"
-                style="display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f1f5f9;"
+                style="display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--c-border-soft);"
               >
                 <input 
                   type="checkbox" 
@@ -1204,12 +1214,12 @@ const gererSwipe = () => {
                 />
                 <label :for="'p-imp-' + patient.id" style="font-size: 13px; cursor: pointer; flex: 1;">
                   {{ patient.nom || '' }} {{ patient.prenom || '' }}
-                  <span v-if="patient.telephone" style="color: #94a3b8; font-size: 11px;">({{ patient.telephone }})</span>
+                  <span v-if="patient.telephone" style="color: var(--c-faint); font-size: 11px;">({{ patient.telephone }})</span>
                 </label>
               </div>
             </div>
 
-            <p v-else style="font-size: 12px; color: #ef4444; margin-top: 6px;">
+            <p v-else style="font-size: 12px; color: var(--c-danger-2); margin-top: 6px;">
               Aucune fiche patient n'a été trouvée dans le fichier d'importation.
             </p>
           </div>
@@ -1300,6 +1310,21 @@ const gererSwipe = () => {
             <p class="pref-desc">Vos données et sauvegardes manuelles sont enregistrées dans la mémoire de votre navigateur sur cet appareil.</p>
           </div>
 
+          <div class="pref-group">
+            <label>Apparence</label>
+            <div class="theme-choices" role="radiogroup" aria-label="Apparence">
+              <label
+                v-for="o in optionsApparence"
+                :key="o.id"
+                :class="['theme-option', { active: apparence === o.id }]"
+              >
+                <input type="radio" name="apparence" :value="o.id" v-model="apparence" />
+                <span>{{ o.label }}</span>
+              </label>
+            </div>
+            <p class="pref-desc">« Automatique » suit le réglage clair ou sombre de l'appareil. Ce choix s'applique uniquement à cet appareil.</p>
+          </div>
+
           <SyncSettings />
 
           <div class="pref-group pref-checkbox-group">
@@ -1355,7 +1380,7 @@ const gererSwipe = () => {
               <button 
                 type="button" 
                 @click.prevent="showOldPassword = !showOldPassword" 
-                style="width: 36px; height: 36px; min-width: 36px; background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;"
+                style="width: 36px; height: 36px; min-width: 36px; background-color: var(--c-hover); color: var(--c-text-3); border: 1px solid var(--c-border-strong); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;"
                 :title="showOldPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
               >
                 {{ showOldPassword ? '🙈' : '👁️' }}
@@ -1388,7 +1413,7 @@ const gererSwipe = () => {
               <button 
                 type="button" 
                 @click.prevent="showNewPassword = !showNewPassword" 
-                style="width: 36px; height: 36px; min-width: 36px; background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;"
+                style="width: 36px; height: 36px; min-width: 36px; background-color: var(--c-hover); color: var(--c-text-3); border: 1px solid var(--c-border-strong); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;"
                 :title="showNewPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
               >
                 {{ showNewPassword ? '🙈' : '👁️' }}
@@ -1396,10 +1421,10 @@ const gererSwipe = () => {
             </div>
           </div>
 
-          <p v-if="passwordError" class="password-msg error" style="color: #dc2626; margin-top: 8px; font-size: 13px;">
+          <p v-if="passwordError" class="password-msg error" style="color: var(--c-danger); margin-top: 8px; font-size: 13px;">
             {{ passwordError }}
           </p>
-          <p v-if="passwordSuccess" class="password-msg success" style="color: #16a34a; margin-top: 8px; font-size: 13px;">
+          <p v-if="passwordSuccess" class="password-msg success" style="color: var(--c-success); margin-top: 8px; font-size: 13px;">
             {{ passwordSuccess }}
           </p>
 
@@ -1425,8 +1450,8 @@ const gererSwipe = () => {
 
 html, body, #app {
   height: 100%;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--c-page);
+  color: var(--c-text);
 }
 
 .app-container {
@@ -1442,8 +1467,8 @@ html, body, #app {
    ========================================== */
 .sidebar {
   width: 290px;
-  background-color: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  background-color: var(--c-surface);
+  border-right: 1px solid var(--c-border);
   display: flex;
   flex-direction: column;
   transition: width 0.2s ease;
@@ -1457,7 +1482,7 @@ html, body, #app {
 
 .sidebar-header {
   padding: 20px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1477,13 +1502,13 @@ html, body, #app {
 }
 
 .sidebar-title-container:hover {
-  background-color: #f1f5f9;
+  background-color: var(--c-hover);
 }
 
 .sidebar-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--c-text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1498,7 +1523,7 @@ html, body, #app {
 
 .btn-icon {
   background: none;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 6px;
   width: 32px;
   height: 32px;
@@ -1507,13 +1532,13 @@ html, body, #app {
   justify-content: center;
   font-size: 14px;
   cursor: pointer;
-  background-color: #f8fafc;
+  background-color: var(--c-page);
   transition: background 0.15s;
   flex-shrink: 0;
 }
 
 .btn-icon:hover { 
-  background-color: #f1f5f9; 
+  background-color: var(--c-hover); 
 }
 
 .sidebar-nav {
@@ -1551,8 +1576,8 @@ html, body, #app {
   padding: 10px;
 }
 
-.nav-btn:hover { background-color: #f1f5f9; }
-.nav-btn.active { background-color: #eff6ff; }
+.nav-btn:hover { background-color: var(--c-hover); }
+.nav-btn.active { background-color: var(--c-tint-blue); }
 
 .nav-icon-dot {
   width: 12px;
@@ -1570,17 +1595,17 @@ html, body, #app {
 .nav-label {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.nav-btn.active .nav-label { color: #2563eb; }
+.nav-btn.active .nav-label { color: var(--c-link); }
 
 .nav-desc {
   font-size: 11px;
-  color: #64748b;
+  color: var(--c-muted);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -1600,8 +1625,8 @@ html, body, #app {
 
 .top-bar {
   padding: 20px 30px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1619,7 +1644,7 @@ html, body, #app {
 
 .top-bar-sub {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
   margin-top: 2px;
 }
 
@@ -1632,11 +1657,11 @@ html, body, #app {
 .last-save-info {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
-  background-color: #f1f5f9;
+  color: var(--c-text-3);
+  background-color: var(--c-hover);
   padding: 8px 14px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
 }
 
 .content-body {
@@ -1660,7 +1685,7 @@ html, body, #app {
 }
 
 .modal-box {
-  background: white;
+  background: var(--c-surface);
   padding: 24px;
   border-radius: 12px;
   max-width: 520px;
@@ -1687,25 +1712,25 @@ html, body, #app {
 
 .btn-trash-icon {
   background: none;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--c-bd-red-2);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 16px;
   cursor: pointer;
   transition: all 0.15s;
-  background-color: #fef2f2;
+  background-color: var(--c-tint-red);
 }
 
 .btn-trash-icon:hover:not(:disabled) {
-  background-color: #fee2e2;
+  background-color: var(--c-tint-red-2);
   border-color: #ef4444;
 }
 
 .btn-trash-icon:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  border-color: #cbd5e1;
-  background-color: #f1f5f9;
+  border-color: var(--c-border-strong);
+  background-color: var(--c-hover);
 }
 
 .btn-close {
@@ -1713,7 +1738,7 @@ html, body, #app {
   border: none;
   font-size: 18px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 /* Modale Projet */
@@ -1729,8 +1754,8 @@ html, body, #app {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  background: var(--c-page);
+  border: 1px solid var(--c-border-strong);
   padding: 12px 16px;
   border-radius: 8px;
 }
@@ -1738,7 +1763,7 @@ html, body, #app {
 .project-large-name {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--c-text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1760,8 +1785,8 @@ html, body, #app {
   transition: background 0.15s;
 }
 
-.action-ico:hover { background: #e2e8f0; }
-.action-ico.trash:hover { background: #fee2e2; }
+.action-ico:hover { background: var(--c-track); }
+.action-ico.trash:hover { background: var(--c-tint-red-2); }
 
 /* Boutons secondaires (Sauvegardes) */
 .project-saves-actions {
@@ -1773,26 +1798,26 @@ html, body, #app {
 .btn-secondary-action {
   flex: 1;
   padding: 10px;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background-color: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-secondary-action:hover {
-  background-color: #e2e8f0;
+  background-color: var(--c-track);
 }
 
 .save-feedback-box {
   flex: 1;
   padding: 10px;
-  background-color: #dcfce7;
+  background-color: var(--c-tint-green-2);
   border: 1px solid #86efac;
-  color: #166534;
+  color: var(--c-tx-green);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -1816,12 +1841,12 @@ html, body, #app {
 .btn-list-projects {
   width: 100%;
   padding: 12px;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background-color: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
   transition: background 0.15s;
   text-align: left;
@@ -1831,7 +1856,7 @@ html, body, #app {
 }
 
 .btn-list-projects:hover {
-  background-color: #e2e8f0;
+  background-color: var(--c-track);
 }
 
 /* Liste déroulante des projets */
@@ -1841,10 +1866,10 @@ html, body, #app {
   gap: 6px;
   max-height: 220px;
   overflow-y: auto;
-  background: #f8fafc;
+  background: var(--c-page);
   padding: 8px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
 }
 
 .project-list-item {
@@ -1852,22 +1877,22 @@ html, body, #app {
   justify-content: space-between;
   align-items: center;
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--c-surface);
   transition: all 0.15s;
 }
 
-.project-list-item:hover { background: #f1f5f9; }
+.project-list-item:hover { background: var(--c-hover); }
 .project-list-item.active {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: var(--c-tint-blue);
+  border-color: var(--c-bd-blue);
 }
 
 .project-item-name {
   flex: 1;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--c-text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1877,7 +1902,7 @@ html, body, #app {
 
 .active-tag-small {
   font-size: 11px;
-  color: #2563eb;
+  color: var(--c-link);
   font-weight: 500;
 }
 
@@ -1892,14 +1917,14 @@ html, body, #app {
   flex-direction: column;
   max-height: 380px;
   overflow-y: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 8px;
 }
 
 .empty-state {
   text-align: center;
   padding: 24px;
-  color: #64748b;
+  color: var(--c-muted);
   font-style: italic;
 }
 
@@ -1911,16 +1936,16 @@ html, body, #app {
 }
 
 .saves-table th {
-  background-color: #f8fafc;
+  background-color: var(--c-page);
   padding: 10px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--c-border);
   font-weight: 600;
-  color: #475569;
+  color: var(--c-text-3);
 }
 
 .saves-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--c-border-soft);
 }
 
 .saves-table tr:last-child td {
@@ -1940,7 +1965,7 @@ html, body, #app {
 
 .save-name-text {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--c-text);
   word-break: break-all;
 }
 
@@ -1950,9 +1975,9 @@ html, body, #app {
 }
 
 .btn-reload-save {
-  background-color: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background-color: var(--c-tint-blue);
+  color: var(--c-link);
+  border: 1px solid var(--c-bd-blue);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -1962,7 +1987,7 @@ html, body, #app {
 }
 
 .btn-reload-save:hover {
-  background-color: #dbeafe;
+  background-color: var(--c-tint-blue-2);
 }
 
 /* Modale Préférences */
@@ -1988,37 +2013,67 @@ html, body, #app {
 .pref-group label {
   font-size: 14px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
+}
+
+.theme-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pref-group label.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pref-group label.theme-option.active {
+  border-color: #2563eb;
+  background: var(--c-tint-blue);
+  font-weight: 600;
+}
+
+.theme-option input {
+  accent-color: #2563eb;
 }
 
 .pref-update-group {
   margin-top: 8px;
   padding-top: 16px;
-  border-top: 1px solid #e2e8f0; /* barre de séparation au-dessus de « Forcer la mise à jour » */
+  border-top: 1px solid var(--c-border); /* barre de séparation au-dessus de « Forcer la mise à jour » */
 }
 
 .pref-version {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
   margin: 0 0 8px;
 }
 
 .pref-desc {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
   line-height: 1.4;
 }
 
 .pref-checkbox-group {
   margin-top: 8px;
   padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--c-border);
 }
 
 .pref-password-group {
   margin-top: 4px;
   padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--c-border);
 }
 
 .checkbox-label {
@@ -2027,7 +2082,7 @@ html, body, #app {
   gap: 10px;
   cursor: pointer;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
   font-size: 14px;
 }
 
@@ -2053,12 +2108,12 @@ html, body, #app {
 .input-group label {
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
 }
 
 .input-group input {
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 14px;
   outline: none;
@@ -2075,11 +2130,11 @@ html, body, #app {
 }
 
 .password-msg.error {
-  color: #dc2626;
+  color: var(--c-danger);
 }
 
 .password-msg.success {
-  color: #16a34a;
+  color: var(--c-success);
 }
 
 .modal-footer {

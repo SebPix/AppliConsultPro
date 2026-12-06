@@ -100,16 +100,16 @@ onMounted(() => {
 }
 
 .urssaf-section {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 10px;
   padding: 18px;
-  background-color: #f8fafc;
+  background-color: var(--c-page);
 }
 
 .urssaf-section h4 {
   font-size: 14px;
   font-weight: 700;
-  color: #334155;
+  color: var(--c-text-2);
   margin-bottom: 12px;
 }
 
@@ -124,9 +124,9 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
-  color: #1e293b;
+  color: var(--c-text);
   padding-bottom: 8px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--c-border);
 }
 
 .urssaf-row:last-child {
@@ -135,8 +135,8 @@ onMounted(() => {
 }
 
 .total-section {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
+  background-color: var(--c-tint-blue);
+  border-color: var(--c-bd-blue);
 }
 
 .total-row {
@@ -146,6 +146,6 @@ onMounted(() => {
 
 .total-amount {
   font-size: 20px;
-  color: #16a34a;
+  color: var(--c-success);
 }
 </style>

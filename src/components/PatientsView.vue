@@ -428,9 +428,9 @@ const formerNomComplet = (p) => {
 }
 
 const calculerCouleurSolde = (solde = 0) => {
-  if (solde > 0.001) return '#16a34a'
-  if (solde < -0.001) return '#dc2626'
-  return '#1e293b'
+  if (solde > 0.001) return 'var(--c-success)'
+  if (solde < -0.001) return 'var(--c-danger)'
+  return 'var(--c-text)'
 }
 
 const patientsFiltres = computed(() => {
@@ -580,9 +580,9 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 110px);
-  background: white;
+  background: var(--c-surface);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   overflow: hidden;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
@@ -591,19 +591,19 @@ onMounted(() => {
   padding: 16px;
   display: flex;
   gap: 12px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-page);
   flex-shrink: 0;
 }
 
 .search-input {
   flex: 1;
   padding: 10px 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 15px;
   outline: none;
-  background: white;
+  background: var(--c-surface);
 }
 
 .search-input:focus {
@@ -642,20 +642,20 @@ onMounted(() => {
 
 .patient-card-item {
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
-  background: white;
+  background: var(--c-surface);
   transition: all 0.15s ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
 .patient-card-item:hover {
   border-color: #2563eb;
-  background-color: #f8fafc;
+  background-color: var(--c-page);
   transform: translateY(-2px);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
@@ -673,7 +673,7 @@ onMounted(() => {
 
 .patient-tarif {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .btn-trash {
@@ -694,7 +694,7 @@ onMounted(() => {
   grid-column: 1 / -1;
   padding: 40px;
   text-align: center;
-  color: #94a3b8;
+  color: var(--c-faint);
   font-size: 15px;
 }
 
@@ -711,7 +711,7 @@ onMounted(() => {
 }
 
 .patient-modal-box {
-  background: white;
+  background: var(--c-surface);
   width: 90%;
   max-width: 600px;
   max-height: 85vh;
@@ -733,13 +733,13 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-page);
 }
 
 .modal-header h3 {
   font-size: 18px;
-  color: #0f172a;
+  color: var(--c-text-strong);
   margin: 0;
 }
 
@@ -750,21 +750,21 @@ onMounted(() => {
 }
 
 .btn-back {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .btn-back:hover {
-  background: #f1f5f9;
+  background: var(--c-hover);
   border-color: #94a3b8;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .btn-close {
@@ -772,12 +772,12 @@ onMounted(() => {
   border: none;
   font-size: 18px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--c-muted);
   padding: 4px;
 }
 
 .btn-close:hover {
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .modal-body-scroll {
@@ -804,17 +804,17 @@ onMounted(() => {
   font-size: 15px;
   line-height: 1.6;
   padding: 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   resize: vertical;
 }
 
 .form-section {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   border-radius: 8px;
   padding: 14px;
   margin-bottom: 14px;
-  background: #fafafa;
+  background: var(--c-page-2);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -823,9 +823,9 @@ onMounted(() => {
 .form-section legend {
   font-weight: 700;
   font-size: 13px;
-  color: #334155;
+  color: var(--c-text-2);
   padding: 0 6px;
-  background: #fafafa;
+  background: var(--c-page-2);
 }
 
 .legend-clickable {
@@ -838,7 +838,7 @@ onMounted(() => {
 }
 
 .legend-clickable:hover {
-  color: #2563eb;
+  color: var(--c-link);
   text-decoration: underline;
 }
 
@@ -856,7 +856,7 @@ onMounted(() => {
 .form-row label {
   font-size: 14px;
   font-weight: 500;
-  color: #475569;
+  color: var(--c-text-3);
   width: 160px;
   flex-shrink: 0;
   padding-top: 8px;
@@ -865,10 +865,10 @@ onMounted(() => {
 .form-input {
   flex: 1;
   padding: 8px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   font-size: 14px;
-  background: white;
+  background: var(--c-surface);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -905,8 +905,8 @@ onMounted(() => {
 
 /* Boutons tactiles compacts mais confortables */
 .btn-step-side {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   width: 34px;
   height: 34px;
@@ -916,15 +916,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #334155;
+  color: var(--c-text-2);
   transition: background 0.15s, border-color 0.15s;
   flex-shrink: 0;
 }
 
 .btn-step-side:hover {
-  background: #e2e8f0;
+  background: var(--c-track);
   border-color: #94a3b8;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .btn-step-side:active {
@@ -955,8 +955,8 @@ onMounted(() => {
 }
 
 .btn-step {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 3px;
   width: 20px;
   height: 13px;
@@ -966,13 +966,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #475569;
+  color: var(--c-text-3);
   padding: 0;
 }
 
 .btn-step:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: var(--c-track);
+  color: var(--c-text-strong);
 }
 
 .input-with-action-container {
@@ -1002,33 +1002,33 @@ onMounted(() => {
 }
 
 .btn-mail {
-  background-color: #e0f2fe;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
+  background-color: var(--c-tint-sky-2);
+  color: var(--c-sky-text);
+  border: 1px solid var(--c-bd-sky);
 }
 
 .btn-mail:hover {
-  background-color: #bae6fd;
+  background-color: var(--c-bd-sky);
 }
 
 .btn-call {
-  background-color: #dcfce7;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background-color: var(--c-tint-green-2);
+  color: var(--c-success-2);
+  border: 1px solid var(--c-bd-green);
 }
 
 .btn-call:hover {
-  background-color: #bbf7d0;
+  background-color: var(--c-bd-green);
 }
 
 .input-error {
   border-color: #ef4444 !important;
-  background-color: #fef2f2;
+  background-color: var(--c-tint-red);
 }
 
 .error-msg {
   font-size: 12px;
-  color: #ef4444;
+  color: var(--c-danger-2);
   margin: 2px 0 0 0;
   font-weight: 500;
 }
@@ -1036,10 +1036,10 @@ onMounted(() => {
 .form-textarea {
   width: 100%;
   padding: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   font-size: 14px;
-  background: white;
+  background: var(--c-surface);
   resize: vertical;
   outline: none;
 }
@@ -1050,13 +1050,13 @@ onMounted(() => {
 
 /* SECTION FINANCIÈRE SIMPLIFIÉE */
 .financial-section {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: var(--c-tint-green);
+  border-color: var(--c-bd-green);
 }
 
 .financial-section legend {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--c-tint-green);
+  color: var(--c-tx-green);
 }
 
 .financial-row {
@@ -1064,14 +1064,14 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
-  color: #334155;
+  color: var(--c-text-2);
   font-weight: 500;
 }
 
 .modal-footer {
   padding: 14px 20px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-page);
   display: flex;
   justify-content: flex-end;
 }
@@ -1093,7 +1093,7 @@ onMounted(() => {
 
 /* Delete Modal */
 .modal-box-delete {
-  background: white;
+  background: var(--c-surface);
   padding: 24px;
   border-radius: 12px;
   max-width: 400px;
@@ -1107,7 +1107,7 @@ onMounted(() => {
 
 .modal-box-delete p {
   font-size: 14px;
-  color: #475569;
+  color: var(--c-text-3);
   margin-bottom: 20px;
 }
 
@@ -1119,8 +1119,8 @@ onMounted(() => {
 
 .btn-cancel {
   padding: 8px 16px;
-  border: 1px solid #cbd5e1;
-  background: white;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
   border-radius: 6px;
   cursor: pointer;
 }

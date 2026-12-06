@@ -301,34 +301,34 @@ const statusText = computed(() => {
 </template>
 
 <style scoped>
-.sync-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 14px 0; background: #f8fafc; }
-h4 { margin: 0 0 8px; color: #1e293b; }
-h5 { margin: 16px 0 6px; color: #334155; }
-.muted { color: #64748b; font-size: 13px; line-height: 1.45; margin: 6px 0; }
+.sync-box { border: 1px solid var(--c-border); border-radius: 10px; padding: 14px; margin: 14px 0; background: var(--c-page); }
+h4 { margin: 0 0 8px; color: var(--c-text); }
+h5 { margin: 16px 0 6px; color: var(--c-text-2); }
+.muted { color: var(--c-muted); font-size: 13px; line-height: 1.45; margin: 6px 0; }
 .small { font-size: 12px; }
-.status { font-size: 14px; margin: 8px 0; color: #0f172a; }
+.status { font-size: 14px; margin: 8px 0; color: var(--c-text-strong); }
 .msg { font-size: 13px; margin: 8px 0; }
-.msg.error { color: #dc2626; }
-.msg.ok { color: #16a34a; }
-.msg.warn { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; padding: 8px 10px; border-radius: 8px; }
+.msg.error { color: var(--c-danger); }
+.msg.ok { color: var(--c-success); }
+.msg.warn { background: var(--c-tint-yellow-2); border: 1px solid var(--c-bd-yellow); color: #78350f; padding: 8px 10px; border-radius: 8px; }
 .form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.form label { font-size: 13px; color: #334155; }
+.form label { font-size: 13px; color: var(--c-text-2); }
 .form input[type="text"], .form input[type="password"] {
-  padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; width: 100%; box-sizing: border-box;
+  padding: 9px 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-size: 15px; width: 100%; box-sizing: border-box;
 }
 .row { display: flex; gap: 6px; }
 .row input { flex: 1; min-width: 0; }
-.eye { width: 40px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f1f5f9; cursor: pointer; }
-.hint { background: #fefce8; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #713f12; margin: 0; }
-.radio { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #334155; margin: 6px 0; }
-.box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: white; margin: 8px 0; }
-.warn-box { border-color: #fde68a; background: #fffbeb; font-size: 13px; }
+.eye { width: 40px; border: 1px solid var(--c-border-strong); border-radius: 8px; background: var(--c-hover); cursor: pointer; }
+.hint { background: var(--c-tint-yellow); border: 1px solid var(--c-bd-yellow); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--c-tx-yellow); margin: 0; }
+.radio { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--c-text-2); margin: 6px 0; }
+.box { border: 1px solid var(--c-border); border-radius: 8px; padding: 10px; background: var(--c-surface); margin: 8px 0; }
+.warn-box { border-color: var(--c-bd-yellow); background: var(--c-tint-yellow-2); font-size: 13px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.badge { background: #dbeafe; color: #1d4ed8; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
-.badge.guest { background: #e2e8f0; color: #475569; }
-.owner-zone { margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
-.member { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #e2e8f0; }
-.mini { border: 1px solid #cbd5e1; background: white; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; margin-left: 4px; }
+.badge { background: var(--c-tint-blue-2); color: var(--c-link-2); font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.badge.guest { background: var(--c-track); color: var(--c-text-3); }
+.owner-zone { margin-top: 14px; border-top: 1px solid var(--c-border); padding-top: 6px; }
+.member { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed var(--c-border); }
+.mini { border: 1px solid var(--c-border-strong); background: var(--c-surface); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; margin-left: 4px; }
 .mini.ok { background: #16a34a; color: white; border-color: #16a34a; }
-.mini.danger { color: #dc2626; border-color: #fecaca; }
+.mini.danger { color: var(--c-danger); border-color: var(--c-bd-red); }
 </style>

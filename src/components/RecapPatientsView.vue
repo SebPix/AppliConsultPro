@@ -273,16 +273,16 @@ const patientsEnrichis = computed(() => {
 
     let texteSolde = '0,00 €'
     let texteSoldeDetail = '0,00 € (Équilibre)'
-    let couleurSolde = '#1e293b'
+    let couleurSolde = 'var(--c-text)'
 
     if (solde > 0.001) {
       texteSolde = `${solde.toFixed(2)} € (avance)`
       texteSoldeDetail = `${solde.toFixed(2)} € (avance)`
-      couleurSolde = '#16a34a'
+      couleurSolde = 'var(--c-success)'
     } else if (solde < -0.001) {
       texteSolde = `${Math.abs(solde).toFixed(2)} € (due)`
       texteSoldeDetail = `${Math.abs(solde).toFixed(2)} € (due)`
-      couleurSolde = '#dc2626'
+      couleurSolde = 'var(--c-danger)'
     }
 
     const seancesAnneeCount = seancesP.filter(s => {
@@ -337,9 +337,9 @@ const totalMontantFiltre = computed(() => {
 
 const couleurTotalFiltre = computed(() => {
   const t = totalMontantFiltre.value
-  if (t > 0.001) return '#16a34a'
-  if (t < -0.001) return '#dc2626'
-  return '#1e293b'
+  if (t > 0.001) return 'var(--c-success)'
+  if (t < -0.001) return 'var(--c-danger)'
+  return 'var(--c-text)'
 })
 
 const ouvrirDetailPatient = (p) => {
@@ -432,16 +432,16 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 120px);
-  background: white;
+  background: var(--c-surface);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--c-border);
   overflow: hidden;
 }
 
 .empty-state {
   padding: 40px;
   text-align: center;
-  color: #94a3b8;
+  color: var(--c-faint);
   font-size: 14px;
 }
 
@@ -451,8 +451,8 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-bottom: 1px solid #e2e8f0;
-  background-color: #f8fafc;
+  border-bottom: 1px solid var(--c-border);
+  background-color: var(--c-page);
 }
 
 .recap-search-input {
@@ -460,10 +460,10 @@ onMounted(() => {
   width: 260px;
   max-width: 100%;
   padding: 7px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 14px;
-  background: white;
+  background: var(--c-surface);
   outline: none;
 }
 .recap-search-input:focus {
@@ -471,19 +471,19 @@ onMounted(() => {
 }
 .btn-filter {
   padding: 6px 14px;
-  border: 1px solid #cbd5e1;
-  background: white;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: var(--c-text-2);
   cursor: pointer;
 }
 
 .btn-filter.active {
-  background-color: #c1e6f7;
-  border-color: #93c5fd;
-  color: #0f172a;
+  background-color: var(--c-tint-sky);
+  border-color: var(--c-bd-blue-2);
+  color: var(--c-text-strong);
   font-weight: 700;
 }
 
@@ -499,13 +499,13 @@ onMounted(() => {
 
 .recap-card {
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--c-border-soft);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .recap-card:hover {
-  background-color: #f8fafc;
+  background-color: var(--c-page);
 }
 
 .recap-card-header {
@@ -518,7 +518,7 @@ onMounted(() => {
 .patient-name {
   font-size: 16px;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--c-link);
 }
 
 .patient-solde {
@@ -530,17 +530,17 @@ onMounted(() => {
   display: flex;
   gap: 24px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .stats-footer {
   display: flex;
   align-items: center;
   padding: 16px 20px;
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border-top: 1px solid var(--c-border);
   font-size: 14px;
-  color: #334155;
+  color: var(--c-text-2);
 }
 
 .stat-spacer { flex: 1; }
@@ -557,7 +557,7 @@ onMounted(() => {
 }
 
 .modal-box.modal-large {
-  background: white;
+  background: var(--c-surface);
   border-radius: 12px;
   max-width: 680px;
   width: 92%;
@@ -573,13 +573,13 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-page);
 }
 
 .modal-header h2 {
   font-size: 18px;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .btn-close {
@@ -587,7 +587,7 @@ onMounted(() => {
   border: none;
   font-size: 18px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .modal-content-scroll {
@@ -604,32 +604,32 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-page);
 }
 
 .modal-footer-total {
   font-size: 14px;
-  color: #334155;
+  color: var(--c-text-2);
 }
 
 .total-paye-blue {
   font-size: 16px;
-  color: #2563eb;
+  color: var(--c-link);
   margin-left: 6px;
 }
 
 .btn-cancel {
   padding: 8px 16px;
-  border: 1px solid #cbd5e1;
-  background: white;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .detail-section {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--c-page);
+  border: 1px solid var(--c-border);
   border-radius: 10px;
   padding: 16px;
 }
@@ -637,7 +637,7 @@ onMounted(() => {
 .detail-section h4 {
   font-size: 14px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--c-text);
   margin-bottom: 12px;
 }
 
@@ -654,13 +654,13 @@ onMounted(() => {
 
 .info-label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .info-value {
   font-size: 14px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .financial-row {
@@ -685,11 +685,11 @@ onMounted(() => {
 }
 
 .trimestre-count, 
-.trimestre-du { color: #64748b; }
+.trimestre-du { color: var(--c-muted); }
 
 .trimestre-total {
   font-size: 13px;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .history-table {
@@ -702,11 +702,11 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 8px 10px;
-  background: #e2e8f0;
+  background: var(--c-track);
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #334155;
+  color: var(--c-text-2);
 }
 
 .col-header { display: flex; align-items: center; }
@@ -726,18 +726,18 @@ onMounted(() => {
   justify-content: space-between;
   font-size: 13px;
   padding: 8px 10px;
-  background: white;
+  background: var(--c-surface);
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
 }
 
 .history-col { display: flex; flex-direction: column; }
-.history-date, .history-montant { font-weight: 700; color: #0f172a; }
-.history-trimestre, .history-pay { font-size: 11px; color: #64748b; }
+.history-date, .history-montant { font-weight: 700; color: var(--c-text-strong); }
+.history-trimestre, .history-pay { font-size: 11px; color: var(--c-muted); }
 
 .empty-history {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--c-faint);
   font-style: italic;
 }
 
@@ -751,7 +751,7 @@ onMounted(() => {
 .tarif-text {
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .btn-icon-edit {
@@ -801,17 +801,17 @@ onMounted(() => {
   -moz-appearance: textfield;
   width: 55px;
   padding: 4px 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 6px;
   text-align: right;
   font-weight: 600;
   font-size: 13px;
-  color: #0f172a;
+  color: var(--c-text-strong);
 }
 
 .input-tarif.is-editable {
   border-color: #2563eb;
-  background-color: #ffffff;
+  background-color: var(--c-surface);
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
 }
 
@@ -824,6 +824,6 @@ onMounted(() => {
 .currency-symbol {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: var(--c-text-3);
 }
 </style>

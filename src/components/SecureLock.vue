@@ -76,14 +76,14 @@ const handleUnlock = async () => {
   align-items: center;
   height: 100vh;
   width: 100vw;
-  background-color: #f1f5f9;
+  background-color: var(--c-hover);
   position: fixed;
   top: 0;
   left: 0;
   z-index: 9999;
 }
 .lock-card {
-  background: white;
+  background: var(--c-surface);
   padding: 2.5rem;
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
@@ -91,14 +91,14 @@ const handleUnlock = async () => {
   max-width: 420px;
   width: 90%;
 }
-.lock-card h2 { margin-bottom: 0.5rem; color: #1e293b; }
-.lock-card p { color: #64748b; font-size: 14px; margin-bottom: 1.2rem; }
+.lock-card h2 { margin-bottom: 0.5rem; color: var(--c-text); }
+.lock-card p { color: var(--c-muted); font-size: 14px; margin-bottom: 1.2rem; }
 .lock-form { display: flex; flex-direction: column; gap: 12px; }
 .lock-row { display: flex; gap: 8px; }
 .lock-input {
   flex: 1;
   padding: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   font-size: 16px;
   outline: none;
@@ -108,8 +108,8 @@ const handleUnlock = async () => {
 .lock-input:focus { border-color: #3b82f6; }
 .lock-eye {
   width: 46px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--c-hover);
+  border: 1px solid var(--c-border-strong);
   border-radius: 8px;
   cursor: pointer;
   font-size: 16px;
@@ -126,15 +126,15 @@ const handleUnlock = async () => {
 }
 .lock-btn:disabled { opacity: 0.6; cursor: default; }
 .lock-btn:hover:not(:disabled) { background-color: #2563eb; }
-.error-msg { color: #ef4444 !important; font-size: 13px; margin-top: 10px; }
+.error-msg { color: var(--c-danger-2) !important; font-size: 13px; margin-top: 10px; }
 .hint-zone { margin-top: 0.4rem; }
 .hint-btn {
   background: none; border: none; color: #3b82f6; cursor: pointer; font-size: 14px; padding: 6px;
 }
 .hint-text {
-  background: #fefce8; border: 1px solid #fde68a; color: #713f12 !important;
+  background: var(--c-tint-yellow); border: 1px solid var(--c-bd-yellow); color: var(--c-tx-yellow) !important;
   border-radius: 8px; padding: 10px 12px; margin-top: 6px; font-size: 14px;
 }
-.hint-none { font-size: 12px !important; color: #94a3b8 !important; }
-.lock-foot { font-size: 12px !important; color: #94a3b8 !important; margin-top: 1rem; margin-bottom: 0 !important; }
+.hint-none { font-size: 12px !important; color: var(--c-faint) !important; }
+.lock-foot { font-size: 12px !important; color: var(--c-faint) !important; margin-top: 1rem; margin-bottom: 0 !important; }
 </style>

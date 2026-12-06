@@ -46,8 +46,8 @@ const estSurvole = ref(false)
   white-space: nowrap;
   font-size: 11px;
   padding: 4px 8px;
-  background-color: #ffffff;
-  color: #0f172a;
+  background-color: var(--c-surface);
+  color: var(--c-text-strong);
   border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   border: 1px solid rgba(0, 0, 0, 0.1);

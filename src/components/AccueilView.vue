@@ -335,10 +335,10 @@ const compteursModules = computed(() => ({
 
 .sauvegarde-info {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
   padding: 8px 14px;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border: 1px solid var(--c-border);
   border-radius: 8px;
   margin-bottom: 0;
 }
@@ -353,7 +353,7 @@ const compteursModules = computed(() => ({
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
 }
 
 .status-dot.green {
@@ -371,8 +371,8 @@ const compteursModules = computed(() => ({
 }
 
 .module-card {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: 16px;
   padding: 20px;
   cursor: pointer;
@@ -385,7 +385,7 @@ const compteursModules = computed(() => ({
 .module-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
-  border-color: #cbd5e1;
+  border-color: var(--c-border-strong);
 }
 
 .card-header {
@@ -406,20 +406,20 @@ const compteursModules = computed(() => ({
 
 .chevron {
   font-size: 20px;
-  color: #cbd5e1;
+  color: var(--c-border-strong);
   font-weight: 300;
 }
 
 .card-body h4 {
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--c-text-strong);
   margin-bottom: 4px;
 }
 
 .card-body p {
   font-size: 13px;
-  color: #64748b;
+  color: var(--c-muted);
   line-height: 1.4;
 }
 
@@ -427,8 +427,8 @@ const compteursModules = computed(() => ({
    ENCARES STATISTIQUES GLOBAL (3 lignes)
    ========================================== */
 .stats-card-discrete {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--c-page);
+  border: 1px solid var(--c-border);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   margin-bottom: 1.5rem;
@@ -445,8 +445,8 @@ const compteursModules = computed(() => ({
 
 /* Lignes 1 & 3 (Pleines largeurs, alignées à gauche) */
 .stat-row-single {
-  background: #ffffff;
-  border: 1px solid #edf2f7;
+  background: var(--c-surface);
+  border: 1px solid var(--c-hover-2);
   border-radius: 8px;
   padding: 0.65rem 1rem;
   text-align: left;
@@ -476,8 +476,8 @@ const compteursModules = computed(() => ({
 }
 
 .stat-box {
-  background: #ffffff;
-  border: 1px solid #edf2f7;
+  background: var(--c-surface);
+  border: 1px solid var(--c-hover-2);
   border-radius: 8px;
   padding: 0.75rem 1rem;
   display: flex;
@@ -489,7 +489,7 @@ const compteursModules = computed(() => ({
 .stat-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--c-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   text-align: left;
@@ -509,7 +509,7 @@ const compteursModules = computed(() => ({
 .stat-value-main {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--c-text);
   text-align: left;
 }
 
@@ -520,16 +520,16 @@ const compteursModules = computed(() => ({
   justify-content: flex-start;
   gap: 0.75rem;
   font-size: 0.78rem;
-  color: #64748b;
-  border-left: 2px solid #e2e8f0;
+  color: var(--c-muted);
+  border-left: 2px solid var(--c-border);
   padding-left: 0.75rem;
   text-align: left;
 }
 
 /* Solde & couleurs dynamiques */
 .stat-box-highlight {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--c-hover);
+  border-color: var(--c-border-strong);
 }
 
 .stat-subtext {
@@ -539,15 +539,15 @@ const compteursModules = computed(() => ({
 }
 
 .text-success {
-  color: #16a34a !important;
+  color: var(--c-success) !important;
 }
 
 .text-danger {
-  color: #dc2626 !important;
+  color: var(--c-danger) !important;
 }
 
 .text-neutral {
-  color: #475569 !important;
+  color: var(--c-text-3) !important;
 }
 /* Ligne combinée (Ligne 2) */
 .stats-combined-line {
@@ -568,7 +568,7 @@ const compteursModules = computed(() => ({
 }
 
 .stat-separator {
-  color: #cbd5e1 !important;
+  color: var(--c-border-strong) !important;
   font-weight: 300 !important;
 }
 
@@ -577,8 +577,8 @@ const compteursModules = computed(() => ({
   align-items: center !important;
   gap: 0.5rem !important;
   font-size: 0.78rem !important;
-  color: #64748b !important;
-  border-left: 2px solid #e2e8f0 !important;
+  color: var(--c-muted) !important;
+  border-left: 2px solid var(--c-border) !important;
   padding-left: 0.6rem !important;
   margin-left: 0.25rem !important;
 }
@@ -589,7 +589,7 @@ const compteursModules = computed(() => ({
   text-align: center;
   margin: 2.5rem 0 1.25rem 0; 
   
-  color: #64748b;
+  color: var(--c-muted);
   font-size: 0.85rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -600,7 +600,7 @@ const compteursModules = computed(() => ({
 .section-divider::after {
   content: '-------------------------'; /* Tu peux ajouter ou enlever des tirets ici si tu veux des traits plus longs ou plus courts */
   flex: 1;
-  color: #cbd5e1; /* Couleur discrète des tirets */
+  color: var(--c-border-strong); /* Couleur discrète des tirets */
   letter-spacing: 2px;
   overflow: hidden;
 }
@@ -616,7 +616,7 @@ const compteursModules = computed(() => ({
 
 .card-count {
   font-weight: 500;
-  color: #64748b;
+  color: var(--c-muted);
   margin-left: 4px;
 }
 </style>
