@@ -25,3 +25,6 @@ dist-ssr
 
 # Copie personnelle des règles (contient une adresse e-mail) : ne jamais publier
 firestore.rules.local
+
+# Notes personnelles : ne pas publier
+Notes et Versions.rtf
