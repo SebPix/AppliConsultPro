@@ -45,7 +45,7 @@
     </div>
 
     <!-- PETITE FENÊTRE MODALE D'ÉDITION -->
-    <div v-if="patientSelectionne" class="modal-backdrop" @click.self="fermerDetail">
+    <div v-if="patientSelectionne" class="modal-backdrop" @mousedown.self="fermerDetail">
       <div class="patient-modal-box" :class="{ 'modal-expanded': modeGrandesNotes }">
         
         <!-- VUE AGRANDIE : NOTES & SUIVI UNIQUEMENT -->
@@ -252,7 +252,7 @@
     </div>
 
     <!-- Modal de confirmation de suppression -->
-    <div v-if="patientASupprimer" class="modal-backdrop" @click.self="patientASupprimer = null">
+    <div v-if="patientASupprimer" class="modal-backdrop" @mousedown.self="patientASupprimer = null">
       <div class="modal-box-delete">
         <h3>Supprimer le patient ?</h3>
         <p>Êtes-vous sûr de vouloir supprimer <strong>{{ formerNomComplet(patientASupprimer) }}</strong> ? Cette action est irréversible.</p>

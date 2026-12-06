@@ -1,0 +1,19 @@
+/* ============================================================
+   CLAVIER TACTILE OUVERT (classe posée sur <html> par src/clavier.js)
+   --vv-h / --vv-top = hauteur et position de la zone réellement visible (sans le clavier).
+   Sans clavier, la classe est absente : aucune de ces règles ne s'applique.
+   ============================================================ */
+html.clavier-ouvert .modal-backdrop {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-h, 100%);
+  box-sizing: border-box;
+  align-items: flex-start; /* en haut plutôt que centrée : le bas de la fenêtre n'est pas sous le clavier */
+  padding: 8px 0;
+}
+
+html.clavier-ouvert .modal-backdrop > * {
+  max-height: calc(var(--vv-h, 100vh) - 16px) !important; /* la fenêtre tient dans la zone visible... */
+  overflow-y: auto; /* ...et son contenu défile à l'intérieur */
+  -webkit-overflow-scrolling: touch;
+}

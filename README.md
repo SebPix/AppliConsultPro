@@ -8,6 +8,7 @@ Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://
 
 ```bash
 npm run dev      # puis ouvrir http://localhost:5173/AppliConsultPro/ (pas Live Server)
+npm run build && npm run preview   # lecture de la version compilée : http://localhost:4173/AppliConsultPro/
 npm test         # tests du chiffrement et de la synchronisation
 npm run deploy   # build + publication sur GitHub Pages
 ```

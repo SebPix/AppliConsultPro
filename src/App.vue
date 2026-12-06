@@ -1013,7 +1013,7 @@ const gererSwipe = () => {
     </main>
 
     <!-- FENÊTRE DE GESTION DU PROJET -->
-    <div v-if="showProjectModal" class="modal-backdrop">
+    <div v-if="showProjectModal" class="modal-backdrop" @mousedown.self="showProjectModal = false">
       <div class="modal-box project-modal">
         <header class="modal-header">
           <h3>📂 Gestion du Projet</h3>
@@ -1122,7 +1122,7 @@ const gererSwipe = () => {
     </div>
 
     <!-- MODALE SUR MESURE : OPTION D'IMPORTATION -->
-    <div v-if="showImportModal" class="modal-backdrop" style="z-index: 120;">
+    <div v-if="showImportModal" class="modal-backdrop" style="z-index: 120;" @mousedown.self="fermerModalImport">
       <div class="modal-box import-modal" style="max-width: 520px; width: 90%;">
         <header class="modal-header">
           <h3>📤 Choix de l'importation</h3>
@@ -1233,7 +1233,7 @@ const gererSwipe = () => {
     </div>
 
     <!-- FENÊTRE VISUALISATION ET SUPPRESSION DES SAUVEGARDES -->
-    <div v-if="showSavesModal" class="modal-backdrop">
+    <div v-if="showSavesModal" class="modal-backdrop" @mousedown.self="showSavesModal = false; showProjectModal = true">
       <div class="modal-box saves-modal">
         <header class="modal-header">
           <div class="header-title-with-trash">
@@ -1297,7 +1297,7 @@ const gererSwipe = () => {
     </div>
 
     <!-- FENÊTRE DES PRÉFÉRENCES SYSTÈME -->
-    <div v-if="afficherPreferences" class="modal-backdrop">
+    <div v-if="afficherPreferences" class="modal-backdrop" @mousedown.self="afficherPreferences = false">
       <div class="modal-box">
         <header class="modal-header">
           <h3><span style="font-size: 1.2em; vertical-align: middle; margin-right: 10px;">⚙️</span> Préférences</h3>
@@ -1357,7 +1357,7 @@ const gererSwipe = () => {
     </div>
 
     <!-- FENÊTRE DE MODIFICATION DU MOT DE PASSE -->
-    <div v-if="showPasswordModal" class="modal-backdrop" style="z-index: 110;">
+    <div v-if="showPasswordModal" class="modal-backdrop" style="z-index: 110;" @mousedown.self="showPasswordModal = false">
       <div class="modal-box password-modal">
         <header class="modal-header">
           <h3>🔑 Modifier le mot de passe</h3>

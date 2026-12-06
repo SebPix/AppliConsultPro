@@ -99,7 +99,7 @@
     </footer>
 
     <!-- MODAL : FEUILLE AJOUT / ÉDITION -->
-    <div v-if="afficherModal" class="modal-backdrop">
+    <div v-if="afficherModal" class="modal-backdrop" @mousedown.self="fermerModal">
       <div class="modal-box">
         <h3>{{ seanceEnEdition ? 'Éditer la Séance' : 'Nouvelle Séance' }}</h3>
 
@@ -186,7 +186,7 @@
     </div>
 
     <!-- DIALOGUE CONFIRMATION MODIFICATION -->
-    <div v-if="afficherConfirmationModification" class="modal-backdrop">
+    <div v-if="afficherConfirmationModification" class="modal-backdrop" @mousedown.self="afficherConfirmationModification = false">
       <div class="modal-box">
         <h3>Modifier la séance ?</h3>
         <p>Voulez-vous enregistrer les modifications apportées à cette séance ?</p>
@@ -198,7 +198,7 @@
     </div>
 
     <!-- DIALOGUE CONFIRMATION SUPPRESSION -->
-    <div v-if="seanceASupprimer" class="modal-backdrop">
+    <div v-if="seanceASupprimer" class="modal-backdrop" @mousedown.self="seanceASupprimer = null">
       <div class="modal-box">
         <h3>Supprimer la séance ?</h3>
         <p>Êtes-vous sûr de vouloir supprimer cette séance du <strong>{{ formerDate(seanceASupprimer.date) }}</strong> ?</p>

@@ -178,7 +178,7 @@
     </div>
 
     <!-- MODALE : ÉDITION PRO -->
-    <div v-if="afficherModalEditionPro" class="modal-backdrop">
+    <div v-if="afficherModalEditionPro" class="modal-backdrop" @mousedown.self="afficherModalEditionPro = false">
       <div class="modal-box">
         <header class="modal-header">
           <h3>Informations Professionnelles</h3>
@@ -208,7 +208,7 @@
     </div>
 
     <!-- MODALE : CRÉATION DESCRIPTION -->
-    <div v-if="afficherModalCreationDescription" class="modal-backdrop">
+    <div v-if="afficherModalCreationDescription" class="modal-backdrop" @mousedown.self="afficherModalCreationDescription = false">
       <div class="modal-box">
         <header class="modal-header">
           <h3>Nouvelle description</h3>
@@ -235,7 +235,7 @@
     </div>
 
     <!-- MODALE : GESTION DES DESCRIPTIONS -->
-    <div v-if="afficherModalGestionDescriptions" class="modal-backdrop">
+    <div v-if="afficherModalGestionDescriptions" class="modal-backdrop" @mousedown.self="afficherModalGestionDescriptions = false">
       <div class="modal-box">
         <header class="modal-header">
           <h3>Gérer les descriptions</h3>
@@ -265,7 +265,7 @@
     </div>
 
     <!-- MODALE : APERÇU / IMPRESSION PDF -->
-    <div v-if="afficherFenetreVisualisation" class="modal-backdrop overflow-auto">
+    <div v-if="afficherFenetreVisualisation" class="modal-backdrop overflow-auto" @mousedown.self="afficherFenetreVisualisation = false">
       <div class="modal-box preview-modal-box">
         <header class="modal-header no-print">
           <h3>Aperçu de la Note d'honoraires</h3>

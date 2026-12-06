@@ -20,6 +20,21 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version)
   },
   base: '/AppliConsultPro/', // Assure-toi que c'est bien le nom exact de ton dépôt GitHub
+  // Lecture locale : ports fixes (échec plutôt que changement silencieux de port).
+  // `npm run dev`     -> http://localhost:5173/AppliConsultPro/
+  // `npm run preview` -> http://localhost:4173/AppliConsultPro/ (lit le dossier dist après `npm run build`)
+  server: {
+    host: 'localhost',
+    port: 5173,
+    strictPort: true,
+    open: '/AppliConsultPro/'
+  },
+  preview: {
+    host: 'localhost',
+    port: 4173,
+    strictPort: true,
+    open: '/AppliConsultPro/'
+  },
   plugins: [
     vue(),
     VitePWA({

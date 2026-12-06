@@ -65,7 +65,7 @@
     </footer>
 
     <!-- MODAL : DÉTAIL DU PATIENT -->
-    <div v-if="patientDetail" class="modal-backdrop">
+    <div v-if="patientDetail" class="modal-backdrop" @mousedown.self="fermerDetailPatient">
       <div class="modal-box modal-large">
         <header class="modal-header">
           <h2>{{ patientDetail.nomComplet }}</h2>
