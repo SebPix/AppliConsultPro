@@ -1,5 +1,5 @@
 <template>
-  <!-- Barre de classement et d'affichage, commune aux onglets Patients et Récap patients -->
+  <!-- Bandeau de tri, commun aux onglets Patients et Récap patients (replié par défaut) -->
   <div class="barre-classement">
     <label class="toolbar-group">
       <span class="toolbar-label">Trier par</span>
@@ -9,35 +9,14 @@
     </label>
     <button
       type="button"
-      class="toolbar-btn"
-      @click="sens = sens === 'asc' ? 'desc' : 'asc'"
+      class="toolbar-btn btn-sens"
+      :aria-label="sens === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
       :title="sens === 'asc' ? 'Ordre croissant (cliquer pour inverser)' : 'Ordre décroissant (cliquer pour inverser)'"
+      @click="sens = sens === 'asc' ? 'desc' : 'asc'"
     >
-      {{ sens === 'asc' ? '▲ Croissant' : '▼ Décroissant' }}
+      {{ sens === 'asc' ? '▲' : '▼' }}
     </button>
-
-    <div class="toolbar-spacer"></div>
-
-    <div class="toolbar-group" role="group" aria-label="Mode d'affichage">
-      <button
-        type="button"
-        :class="['toolbar-btn', { actif: mode === 'icones' }]"
-        @click="mode = 'icones'"
-        title="Affichage détaillé"
-      >▦ Icônes</button>
-      <button
-        type="button"
-        :class="['toolbar-btn', { actif: mode === 'liste' }]"
-        @click="mode = 'liste'"
-        title="Affichage en liste compacte"
-      >☰ Liste</button>
-      <button
-        type="button"
-        class="toolbar-btn"
-        @click="colonnes = colonnes % 3 + 1"
-        title="Changer le nombre de colonnes (1, 2 ou 3), en icônes comme en liste"
-      >⫴ {{ colonnes }} colonne{{ colonnes > 1 ? 's' : '' }}</button>
-    </div>
+    <slot />
   </div>
 </template>
 
@@ -46,8 +25,6 @@ import { CRITERES_TRI } from '../listePatients.js'
 
 const critere = defineModel('critere', { required: true })
 const sens = defineModel('sens', { required: true })
-const mode = defineModel('mode', { required: true })
-const colonnes = defineModel('colonnes', { required: true })
 </script>
 
 <style scoped>
@@ -55,10 +32,10 @@ const colonnes = defineModel('colonnes', { required: true })
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--c-border);
-  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border-strong);
+  background: var(--c-bandeau); /* même fond que les bandeaux de la page Séances */
   flex-shrink: 0;
 }
 
@@ -68,13 +45,10 @@ const colonnes = defineModel('colonnes', { required: true })
   gap: 6px;
 }
 
-.toolbar-spacer {
-  flex: 1;
-}
-
 .toolbar-label {
   font-size: 13px;
-  color: var(--c-muted);
+  font-weight: 600;
+  color: var(--c-text-2);
 }
 
 .toolbar-select,
@@ -88,13 +62,12 @@ const colonnes = defineModel('colonnes', { required: true })
   cursor: pointer;
 }
 
-.toolbar-btn:hover {
-  background: var(--c-hover);
+/* Flèche seule : un bouton assez large pour être touché facilement */
+.btn-sens {
+  min-width: 40px;
 }
 
-.toolbar-btn.actif {
-  border-color: #2563eb;
-  color: #2563eb;
-  font-weight: 600;
+.toolbar-btn:hover {
+  background: var(--c-hover);
 }
 </style>

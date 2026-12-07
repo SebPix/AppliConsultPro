@@ -1,31 +1,21 @@
 <template>
-  <p class="compteur-discret">
+  <LigneContexte>
     <CompteurFileActive :actifs="nombreFileActive(patients)" :total="patients.length" />
     patient{{ patients.length > 1 ? 's' : '' }}
-  </p>
+  </LigneContexte>
   <div class="patients-main-container">
-    <!-- Barre d'actions (Recherche + Bouton Nouveau) -->
-    <div class="patients-top-bar">
-      <CaseFileActive />
-      <div class="patients-top-row">
-        <input 
-          v-model="texteRecherche" 
-          type="search" 
-          placeholder="Rechercher un patient..." 
-          class="search-input"
-        />
-        <button type="button" @click="ajouterPatient" class="btn-add-patient">
-          <span>+</span> Nouveau Patient
-        </button>
-      </div>
-    </div>
-
-    <BarreClassement
-      v-model:critere="critereTri"
-      v-model:sens="sensTri"
-      v-model:mode="modeAffichage"
+    <EnteteListe
+      v-model:recherche="texteRecherche"
       v-model:colonnes="nombreColonnes"
-    />
+      :compact="modeAffichage === 'liste'"
+      @basculer-vue="modeAffichage = modeAffichage === 'liste' ? 'icones' : 'liste'"
+    >
+      <BoutonTri :deploye="triDeploye" @click="triDeploye = !triDeploye" />
+    </EnteteListe>
+
+    <BarreClassement v-if="triDeploye" v-model:critere="critereTri" v-model:sens="sensTri" />
+
+    <BoutonAjouter libelle="Nouveau patient" @click="ajouterPatient" />
 
     <!-- Grille ou liste des patients -->
     <div
@@ -308,7 +298,11 @@
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { db } from '../db.js'
 import BarreClassement from './BarreClassement.vue'
-import CaseFileActive from './CaseFileActive.vue'
+import EnteteListe from './EnteteListe.vue'
+import BoutonTri from './BoutonTri.vue'
+import { correspondRecherche } from '../seances.js'
+import LigneContexte from './LigneContexte.vue'
+import BoutonAjouter from './BoutonAjouter.vue'
 import CompteurFileActive from './CompteurFileActive.vue'
 import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
 
@@ -322,6 +316,7 @@ const props = defineProps({
 const patients = ref([])
 const seances = ref([])
 const texteRecherche = ref('')
+const triDeploye = ref(false) // bandeau de tri replié par défaut
 const patientSelectionne = ref(null)
 const patientASupprimer = ref(null)
 
@@ -486,8 +481,7 @@ const patientsFiltres = computed(() => {
   let liste = patientsTries.value
   if (fileActiveSeule.value) liste = liste.filter(estDansFileActive)
   if (!texteRecherche.value.trim()) return liste
-  const query = texteRecherche.value.toLowerCase()
-  return liste.filter(p => formerNomComplet(p).toLowerCase().includes(query))
+  return liste.filter(p => correspondRecherche(formerNomComplet(p), texteRecherche.value))
 })
 
 
@@ -693,20 +687,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Compteur discret, sous la barre supérieure */
-.compteur-discret {
-  margin: -6px 4px 6px;
-  height: 18px;
-  line-height: 18px;
-  font-size: 12px;
-  color: var(--c-faint);
-  text-align: right;
-}
 
 .patients-main-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 110px - 24px); /* 24 px = compteur */
+  flex: 1;
+  min-height: 360px;
   background: var(--c-surface);
   border-radius: 12px;
   border: 1px solid var(--c-border);
@@ -714,59 +700,10 @@ onMounted(() => {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
-.patients-top-bar {
-  padding: 12px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border-bottom: 1px solid var(--c-border);
-  background: var(--c-page);
-  flex-shrink: 0;
-}
-
-.patients-top-row {
-  display: flex;
-  gap: 12px;
-}
-
-.search-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: 8px;
-  font-size: 15px;
-  outline: none;
-  background: var(--c-surface);
-}
-
-.search-input:focus {
-  border-color: #2563eb;
-}
-
-.btn-add-patient {
-  padding: 10px 20px;
-  background-color: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-
-.btn-add-patient:hover {
-  background-color: #1d4ed8;
-}
-
 .patients-grid.mode-liste {
   grid-template-columns: 1fr;
   gap: 6px;
-  padding: 12px 20px;
+  padding: 12px 20px 90px;
 }
 
 /* Nombre de colonnes forcé (1 à 3), en cartes comme en liste (placé après .mode-liste pour l'emporter) */
@@ -803,7 +740,7 @@ onMounted(() => {
 .patients-grid {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 20px 20px 90px; /* la dernière fiche peut remonter au-dessus du bouton « + » */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;

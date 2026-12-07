@@ -64,6 +64,7 @@
   --c-danger-2: #ef4444;
   --c-creux: #a9b3c1; /* inscription « en creux » de la barre latérale */
   --c-creux-reflet: rgba(255, 255, 255, 0.72);
+  --c-bandeau: #e2e8f0; /* bandeaux de tri de la page Séances */
   --c-navy: #1e3a8a; /* bleu foncé (charges URSSAF) */
   --c-success: #16a34a;
   --c-success-2: #15803d;
@@ -122,6 +123,7 @@
     --c-danger-2: #f87171;
     --c-creux: #070b14;
     --c-creux-reflet: rgba(255, 255, 255, 0.12);
+    --c-bandeau: #334155;
     --c-navy: #93c5fd;
     --c-success: #4ade80;
     --c-success-2: #86efac;

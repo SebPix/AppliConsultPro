@@ -1,37 +1,42 @@
 <template>
+  <LigneContexte>
+    <CompteurFileActive :actifs="nombreFileActive(patients)" :total="patients.length" />
+    patient{{ patients.length > 1 ? 's' : '' }}
+    <span class="point-compteurs">•</span>
+    <span :title="`Séances de l'année ${anneeCourante}`">
+      <CompteurFileActive :actifs="seancesAnnee.actives" :total="seancesAnnee.total" />
+      séance{{ seancesAnnee.total > 1 ? 's' : '' }}
+    </span>
+  </LigneContexte>
   <div class="recap-container">
-    <!-- 1. FILTRES FINANCIERS -->
-    <div class="filters-bar">
+    <!-- En-tête : recherche, vue, colonnes, « + » du bandeau de tri | nom de la vue -->
+    <EnteteListe
+      v-model:recherche="texteRecherche"
+      v-model:colonnes="nombreColonnes"
+      :compact="modeAffichage === 'liste'"
+      @basculer-vue="modeAffichage = modeAffichage === 'liste' ? 'icones' : 'liste'"
+    >
+      <BoutonTri
+        :deploye="triDeploye"
+        :signale="!triDeploye && filtreActuel !== 'tous'"
+        @click="triDeploye = !triDeploye"
+      />
+    </EnteteListe>
+
+    <!-- Bandeau de tri (replié par défaut) : classement, séparation, filtres financiers -->
+    <BarreClassement v-if="triDeploye" v-model:critere="critereTri" v-model:sens="sensTri">
+      <span class="separateur" aria-hidden="true"></span>
       <button 
         v-for="f in filtres" 
         :key="f.id"
+        type="button"
         :class="['btn-filter', { active: filtreActuel === f.id }]"
+        :aria-pressed="filtreActuel === f.id"
         @click="filtreActuel = f.id"
       >
         {{ f.label }}
       </button>
-
-      <!-- Case « File active » au-dessus de la recherche par nom ou prénom
-           (sans tenir compte des accents ni des majuscules) -->
-      <div class="recap-recherche-bloc">
-        <CaseFileActive />
-        <input
-          v-model="texteRecherche"
-          type="search"
-          placeholder="Rechercher un patient..."
-          class="recap-search-input"
-          aria-label="Rechercher un patient"
-        />
-      </div>
-    </div>
-
-    <!-- Classement et mode d'affichage -->
-    <BarreClassement
-      v-model:critere="critereTri"
-      v-model:sens="sensTri"
-      v-model:mode="modeAffichage"
-      v-model:colonnes="nombreColonnes"
-    />
+    </BarreClassement>
 
     <!-- 2. LISTE DES PATIENTS -->
     <div class="recap-list-wrapper">
@@ -226,7 +231,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import BarreClassement from './BarreClassement.vue'
-import CaseFileActive from './CaseFileActive.vue'
+import EnteteListe from './EnteteListe.vue'
+import BoutonTri from './BoutonTri.vue'
+import { correspondRecherche } from '../seances.js'
+import LigneContexte from './LigneContexte.vue'
 import CompteurFileActive from './CompteurFileActive.vue'
 import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
 import { db } from '../db.js'
@@ -242,6 +250,7 @@ const patients = ref([])
 const seances = ref([])
 const filtreActuel = ref('tous')
 const texteRecherche = ref('')
+const triDeploye = ref(false) // bandeau de tri replié par défaut
 const patientDetail = ref(null)
 
 const seancesEditions = ref({})
@@ -249,10 +258,10 @@ const seancesEditions = ref({})
 const anneeCourante = new Date().getFullYear()
 
 const filtres = [
-  { id: 'tous', label: 'Tous' },
-  { id: 'dues', label: 'Sommes dues' },
+  { id: 'dues', label: 'Dû' },
   { id: 'avance', label: 'En avance' },
-  { id: 'aJour', label: 'À jour' }
+  { id: 'aJour', label: 'À jour' },
+  { id: 'tous', label: 'Tous' }
 ]
 
 const chargerDonnees = async () => {
@@ -343,9 +352,12 @@ const patientsEnrichis = computed(() => {
   })
 })
 
-// Minuscules + suppression des accents : « eleonore » trouve « Éléonore »
-const normaliser = (txt) =>
-  String(txt ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+// Séances de l'année : celles des patients de la file active / toutes (même principe que les patients)
+const seancesAnnee = computed(() => {
+  const actifs = new Set(patients.value.filter(estDansFileActive).map(p => p.id))
+  const deLAnnee = seances.value.filter(s => s.date && new Date(s.date).getFullYear() === anneeCourante)
+  return { actives: deLAnnee.filter(s => actifs.has(s.patientId)).length, total: deLAnnee.length }
+})
 
 // --- CLASSEMENT ET MODE D'AFFICHAGE (mémorisés sur l'appareil) ---
 const { critere: critereTri, sens: sensTri, mode: modeAffichage, colonnes: nombreColonnes } = usePrefsListe('recap')
@@ -355,15 +367,9 @@ const patientsTries = computed(() =>
 )
 
 const patientsFiltres = computed(() => {
-  const mots = normaliser(texteRecherche.value).split(/\s+/).filter(Boolean)
-
   return patientsTries.value.filter(p => {
     if (fileActiveSeule.value && !estDansFileActive(p)) return false
-    // Tous les mots saisis doivent apparaître dans « NOM Prénom » ou « Prénom NOM »
-    if (mots.length) {
-      const cible = normaliser(`${p.nom || ''} ${p.prenom || ''} ${p.prenom || ''} ${p.nom || ''}`)
-      if (!mots.every(m => cible.includes(m))) return false
-    }
+    if (!correspondRecherche(p.nomComplet, texteRecherche.value)) return false
     switch (filtreActuel.value) {
       case 'dues': return p.solde < -0.001
       case 'avance': return p.solde > 0.001
@@ -472,10 +478,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.point-compteurs {
+  margin: 0 8px;
+}
+
 .recap-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 120px);
+  flex: 1;
+  min-height: 360px;
   background: var(--c-surface);
   border-radius: 12px;
   border: 1px solid var(--c-border);
@@ -489,39 +500,17 @@ onMounted(() => {
   font-size: 14px;
 }
 
-.filters-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--c-border);
-  background-color: var(--c-page);
+/* Barre de séparation entre le classement et les filtres financiers */
+.separateur {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--c-muted);
+  opacity: 0.5;
 }
 
-.recap-recherche-bloc {
-  margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-.recap-search-input {
-  width: 260px;
-  max-width: 100%;
-  padding: 7px 12px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: 8px;
-  font-size: 14px;
-  background: var(--c-surface);
-  outline: none;
-}
-.recap-search-input:focus {
-  border-color: #2563eb;
-}
 .btn-filter {
-  padding: 6px 14px;
+  padding: 6px 9px;
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
   border-radius: 8px;

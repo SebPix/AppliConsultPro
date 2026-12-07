@@ -1,43 +1,154 @@
 <template>
-  <p class="compteur-discret">{{ seancesTriees.length }} séance{{ seancesTriees.length > 1 ? 's' : '' }}</p>
+  <LigneContexte>
+    {{ seancesAffichees.length }} séance{{ seancesAffichees.length > 1 ? 's' : '' }}
+  </LigneContexte>
   <div class="seances-container">
-    <!-- EN-TÊTE AVEC TITRE ET CASE À COCHER TRIMESTRE EN COURS -->
+    <!-- EN-TÊTE : recherche, bascule de vue et colonnes à gauche ; nom de la vue à droite -->
     <div class="seances-header-bar">
-      <label class="checkbox-trimestre-label">
-        <input 
-          type="checkbox" 
-          v-model="trimestreEnCoursActif" 
-          @change="basculerTrimestreEnCours"
-        />
-        Trimestre en cours
-      </label>
+        <button
+          type="button"
+          :class="['btn-outil', { actif: rechercheOuverte }]"
+          :aria-pressed="rechercheOuverte"
+          @click="basculerRecherche"
+        >🔍 Recherche patient</button>
+        <!-- Le bouton annonce la vue vers laquelle il mène -->
+        <button
+          type="button"
+          class="btn-outil"
+          @click="modeAffichage = compact ? 'detail' : 'compact'"
+        >{{ compact ? '☰ Vue détaillée' : '▤ Vue compacte' }}</button>
+        <button
+          type="button"
+          class="btn-outil"
+          :disabled="!compact"
+          @click="nombreColonnes = nombreColonnes % 3 + 1"
+          :title="compact ? 'Changer le nombre de colonnes (1, 2 ou 3)' : 'Disponible en vue compacte'"
+        >⫴ {{ nombreColonnes }} colonne{{ nombreColonnes > 1 ? 's' : '' }}</button>
+      <strong class="titre-vue">{{ compact ? 'Vue compacte' : 'Vue détaillée' }}</strong>
     </div>
+
+    <!-- RECHERCHE PAR NOM (plusieurs patients : les séparer par « ; ») -->
+    <div v-if="rechercheOuverte" class="recherche-bar">
+      <input
+        ref="champRecherche"
+        v-model="texteRecherche"
+        type="search"
+        class="champ-recherche"
+        placeholder="Nom du patient — plusieurs noms : séparez-les par ;"
+        aria-label="Rechercher un ou plusieurs patients"
+      />
+    </div>
+
+    <BoutonAjouter libelle="Nouvelle séance" @click="ouvrirModalAjout" />
 
     <!-- BANDEAU DES FILTRES TEMPORELS -->
     <div class="period-filters-bar">
+      <button
+        type="button"
+        :class="['btn-filter-period', { active: plageActive }]"
+        @click="calendrierOuvert = true"
+        title="Choisir une date ou une plage de dates"
+      >{{ plageActive ? libellePlage : '📅 Dates' }}</button>
+      <button v-if="plageActive" type="button" class="btn-effacer-plage" @click="effacerPlage" title="Effacer les dates">✕</button>
+
+      <span class="separateur" aria-hidden="true"></span>
+
       <button 
         v-for="f in filtresTemporels" 
         :key="f.id"
-        :class="['btn-filter-period', { active: filtreTemporelActuel === f.id }]"
+        :class="['btn-filter-period', { active: !plageActive && filtreTemporelActuel === f.id }]"
+        :title="f.id === obtenirTrimestreActuelId() ? 'Trimestre en cours' : ''"
         @click="changerFiltreTemporel(f.id)"
       >
-        {{ f.label }}
+        {{ f.label }}<span v-if="f.id === obtenirTrimestreActuelId()" class="point-en-cours"></span>
       </button>
 
-      <button @click="ouvrirModalAjout" class="btn-primary-add">
-        + Nouvelle Séance
+      <span class="separateur" aria-hidden="true"></span>
+
+      <select
+        :value="!plageActive && filtreTemporelActuel === 'mois' ? moisChoisi : ''"
+        :class="['btn-filter-period', { active: !plageActive && filtreTemporelActuel === 'mois' }]"
+        aria-label="Choisir un mois de l'année en cours"
+        @change="choisirMois($event.target.value)"
+      >
+        <option value="" disabled>Mois</option>
+        <option v-for="(nom, i) in NOMS_MOIS" :key="nom" :value="i + 1">{{ nom }}</option>
+      </select>
+      <button
+        type="button"
+        :class="['btn-filter-period', { active: !plageActive && filtreTemporelActuel === 'recentes' }]"
+        title="Les 2 dernières semaines"
+        @click="changerFiltreTemporel('recentes')"
+      >Récentes</button>
+
+      <!-- Déploie / replie le bandeau de tri (de la vue en cours) -->
+      <button
+        type="button"
+        class="btn-deployer-tri"
+        :class="{ 'filtre-cache': filtreCache }"
+        :aria-expanded="triDeploye"
+        :title="triDeploye ? 'Masquer le bandeau de tri' : (filtreCache ? 'Un filtre est actif : afficher le bandeau de tri' : 'Afficher le bandeau de tri')"
+        @click="triDeploye = !triDeploye"
+      >{{ triDeploye ? '−' : '+' }}</button>
+    </div>
+
+    <!-- TRI ET FILTRE DE LA VUE COMPACTE -->
+    <div v-if="compact && triDeploye" class="compact-bar">
+      <label class="groupe-tri">
+        <span>Trier par</span>
+        <select v-model="triCompact" class="btn-outil">
+          <option value="date">Date</option>
+          <option value="patient">Patient</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        class="btn-outil btn-sens"
+        :title="sensCompact === 'asc' ? 'Ordre croissant (cliquer pour inverser)' : 'Ordre décroissant (cliquer pour inverser)'"
+        :aria-label="sensCompact === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        @click="sensCompact = sensCompact === 'asc' ? 'desc' : 'asc'"
+      >
+        {{ sensCompact === 'asc' ? '▲' : '▼' }}
       </button>
+      <div class="groupe-affichage filtres-situation" role="group" aria-label="Situation de la séance">
+        <button
+          v-for="f in FILTRES_SITUATION"
+          :key="f.id"
+          type="button"
+          :class="['btn-outil', f.id, { actif: filtreSituation === f.id }]"
+          @click="filtreSituation = f.id"
+        >{{ f.label }}</button>
+      </div>
     </div>
 
     <!-- TABLEAU DES SÉANCES -->
     <div class="table-wrapper">
-      <div v-if="seancesTriees.length === 0" class="empty-state">
+      <div v-if="seancesAffichees.length === 0" class="empty-state">
         <div class="empty-icon">📅</div>
-        <h3>Aucune séance pour cette période</h3>
+        <h3>{{ texteRecherche.trim() ? 'Aucune séance pour cette recherche sur la période' : 'Aucune séance pour cette période' }}</h3>
+      </div>
+
+      <!-- Vue compacte : nom (prénom abrégé) et date -->
+      <div v-else-if="compact" class="grille-compacte" :style="{ '--nb-colonnes': nombreColonnes }">
+        <button
+          v-for="s in seancesAffichees"
+          :key="s.id"
+          type="button"
+          class="ligne-compacte"
+          @click="ouvrirModalEditer(s)"
+        >
+          <NomAjuste
+            class="nom-compact"
+            :class="[s.situation, { 'patient-supprime': s.patientSupprime }]"
+            :complet="s.patientNom"
+            :court="s.nomCourt"
+          />
+          <span class="date-compacte">{{ formerDate(s.date) }}</span>
+        </button>
       </div>
 
       <table v-else class="seances-table">
-        <thead>
+        <thead v-show="triDeploye">
           <tr>
             <th @click="basculerTri('patient')" class="th-sortable col-patient">
               Patient <span class="sort-arrow" v-if="colonneTriActuelle === 'patient'">{{ triAscendant ? '▲' : '▼' }}</span>
@@ -62,7 +173,7 @@
         </thead>
         <tbody>
           <tr 
-            v-for="s in seancesTriees" 
+            v-for="s in seancesAffichees" 
             :key="s.id" 
             class="tr-seance"
           >
@@ -92,12 +203,25 @@
 
     <!-- PIED DE PAGE : STATISTIQUES -->
     <footer class="stats-footer">
-      <div class="stat-item">Séances : <strong>{{ seancesTriees.length }}</strong></div>
+      <div class="stat-item">Séances : <strong>{{ seancesAffichees.length }}</strong></div>
       <div class="stat-separator">•</div>
       <div class="stat-item">Patients : <strong>{{ nombrePatientsDifferents }}</strong></div>
       <div class="stat-spacer"></div>
+      <label class="case-trimestre">
+        <input type="checkbox" v-model="trimestreEnCoursActif" @change="basculerTrimestreEnCours" />
+        Trimestre en cours
+      </label>
       <div class="stat-total">Total : <strong>{{ totalMontantFiltre.toFixed(2) }} €</strong></div>
     </footer>
+
+    <CalendrierPlage
+      v-if="calendrierOuvert"
+      :debut="dateDebut"
+      :fin="dateFin"
+      :dates-marquees="joursAvecSeance"
+      @appliquer="appliquerPlage"
+      @fermer="calendrierOuvert = false"
+    />
 
     <!-- MODAL : FEUILLE AJOUT / ÉDITION -->
     <div v-if="afficherModal" class="modal-backdrop" @mousedown.self="fermerModal">
@@ -215,6 +339,12 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { db } from '../db.js'
+import LigneContexte from './LigneContexte.vue'
+import BoutonAjouter from './BoutonAjouter.vue'
+import CalendrierPlage from './CalendrierPlage.vue'
+import NomAjuste from './NomAjuste.vue'
+import { fileActiveSeule, estDansFileActive } from '../listePatients.js'
+import { nomAbrege, abregerNomComplet, situation, dansLaPlage, correspondRecherche, plageRecente } from '../seances.js'
 
 // 1. Déclaration de la prop projectId transmise par le composant parent
 const props = defineProps({
@@ -240,6 +370,80 @@ const obtenirTrimestreActuelId = () => {
 }
 
 const filtreTemporelActuel = ref(obtenirTrimestreActuelId())
+
+// --- Mode d'affichage, colonnes et tri de la vue compacte (mémorisés sur l'appareil) ---
+const lirePref = (cle, valides, defaut) => {
+  try {
+    const v = localStorage.getItem(cle)
+    return valides.includes(v) ? v : defaut
+  } catch { return defaut }
+}
+const modeAffichage = ref(lirePref('seances_affichage', ['detail', 'compact'], 'compact'))
+const nombreColonnes = ref(Number(lirePref('seances_nb_colonnes', ['1', '2', '3'], '1')))
+const triCompact = ref(lirePref('seances_tri', ['date', 'patient'], 'date'))
+const sensCompact = ref(lirePref('seances_sens', ['asc', 'desc'], 'desc'))
+const compact = computed(() => modeAffichage.value === 'compact')
+watch([modeAffichage, nombreColonnes, triCompact, sensCompact], () => {
+  try {
+    localStorage.setItem('seances_affichage', modeAffichage.value)
+    localStorage.setItem('seances_nb_colonnes', String(nombreColonnes.value))
+    localStorage.setItem('seances_tri', triCompact.value)
+    localStorage.setItem('seances_sens', sensCompact.value)
+  } catch { /* stockage indisponible */ }
+})
+
+const FILTRES_SITUATION = [
+  { id: 'tous', label: 'Tous' },
+  { id: 'du', label: 'Montant dû' },
+  { id: 'avance', label: 'En avance' },
+  { id: 'equilibre', label: "À l'équilibre" }
+]
+const filtreSituation = ref('tous')
+
+// Bandeau de tri : replié par défaut. Replié, un point signale qu'un filtre masque des séances.
+const triDeploye = ref(false)
+const filtreCache = computed(() => !triDeploye.value && compact.value && filtreSituation.value !== 'tous')
+
+// --- Recherche par nom : refermer le champ annule le filtre ---
+const rechercheOuverte = ref(false)
+const texteRecherche = ref('')
+const champRecherche = ref(null)
+const basculerRecherche = async () => {
+  rechercheOuverte.value = !rechercheOuverte.value
+  if (!rechercheOuverte.value) {
+    texteRecherche.value = ''
+    return
+  }
+  await nextTick()
+  champRecherche.value?.focus()
+}
+
+// --- Date ou plage de dates choisie au calendrier (remplace alors Année / Trim.) ---
+const calendrierOuvert = ref(false)
+const dateDebut = ref('')
+const dateFin = ref('')
+const plageActive = computed(() => !!dateDebut.value)
+// « 04/12 » pour l'année en cours, « 04/12/25 » sinon (la ligne des périodes doit rester courte)
+const dateCourte = (iso) => {
+  const [annee, mois, jour] = iso.split('-')
+  return Number(annee) === new Date().getFullYear() ? `${jour}/${mois}` : `${jour}/${mois}/${annee.slice(2)}`
+}
+const libellePlage = computed(() => {
+  if (!plageActive.value) return ''
+  return dateFin.value ? `${dateCourte(dateDebut.value)}–${dateCourte(dateFin.value)}` : dateCourte(dateDebut.value)
+})
+const appliquerPlage = ({ debut, fin }) => {
+  calendrierOuvert.value = false
+  if (!debut) return effacerPlage()
+  dateDebut.value = debut
+  dateFin.value = fin
+  trimestreEnCoursActif.value = false
+}
+const effacerPlage = () => {
+  dateDebut.value = ''
+  dateFin.value = ''
+  trimestreEnCoursActif.value = filtreTemporelActuel.value === obtenirTrimestreActuelId()
+}
 const colonneTriActuelle = ref('date')
 const triAscendant = ref(false)
 
@@ -276,11 +480,17 @@ watch(afficherModal, async (ouvert) => {
 
 const filtresTemporels = [
   { id: 'annee', label: 'Année' },
-  { id: 'trimestre1', label: 'Trimestre 1' },
-  { id: 'trimestre2', label: 'Trimestre 2' },
-  { id: 'trimestre3', label: 'Trimestre 3' },
-  { id: 'trimestre4', label: 'Trimestre 4' }
+  { id: 'trimestre1', label: 'Trim 1' },
+  { id: 'trimestre2', label: 'Trim 2' },
+  { id: 'trimestre3', label: 'Trim 3' },
+  { id: 'trimestre4', label: 'Trim 4' }
 ]
+
+const NOMS_MOIS = [
+  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+]
+const moisChoisi = ref(new Date().getMonth() + 1)
 
 // 2. Chargement des données filtrées selon le projet actif
 const chargerDonnees = async () => {
@@ -311,6 +521,8 @@ const calculerTrimestre = (dateStr) => {
 
 // Gestion de la case à cocher "Trimestre en cours"
 const basculerTrimestreEnCours = () => {
+  dateDebut.value = ''
+  dateFin.value = ''
   if (trimestreEnCoursActif.value) {
     filtreTemporelActuel.value = obtenirTrimestreActuelId()
   } else {
@@ -320,6 +532,8 @@ const basculerTrimestreEnCours = () => {
 
 // Clic manuel sur un bouton de filtre temporel
 const changerFiltreTemporel = (id) => {
+  dateDebut.value = ''
+  dateFin.value = ''
   filtreTemporelActuel.value = id
   // Si l'utilisateur clique sur "Année", on décoche la case "Trimestre en cours"
   if (id === 'annee') {
@@ -330,11 +544,34 @@ const changerFiltreTemporel = (id) => {
   }
 }
 
+const joursAvecSeance = computed(() => new Set(seances.value.map(s => String(s.date || '').slice(0, 10))))
+
+const choisirMois = (valeur) => {
+  moisChoisi.value = Number(valeur)
+  changerFiltreTemporel('mois')
+}
+
 const seancesFiltrees = computed(() => {
   const anneeCourante = new Date().getFullYear()
+  const parId = new Map(patients.value.map(p => [p.id, p]))
   
   return seances.value.filter(s => {
     if (!s.date) return false
+
+    // « File active » cochée : on masque les séances des patients sortis de la file active
+    // (les séances sans patient ou d'une fiche détruite restent visibles)
+    const patient = parId.get(s.patientId)
+    if (fileActiveSeule.value && patient && !estDansFileActive(patient)) return false
+
+    // Date ou plage choisie au calendrier : elle remplace le filtre Année / Trim.
+    if (plageActive.value) return dansLaPlage(s.date, dateDebut.value, dateFin.value)
+
+    // « Récentes » : les 2 dernières semaines (y compris à cheval sur deux années)
+    if (filtreTemporelActuel.value === 'recentes') {
+      const { debut, fin } = plageRecente()
+      return dansLaPlage(s.date, debut, fin)
+    }
+
     const d = new Date(s.date)
     const annee = d.getFullYear()
     const mois = d.getMonth() + 1
@@ -342,6 +579,7 @@ const seancesFiltrees = computed(() => {
     if (annee !== anneeCourante) return false
 
     switch (filtreTemporelActuel.value) {
+      case 'mois': return mois === moisChoisi.value
       case 'trimestre1': return mois >= 1 && mois <= 3
       case 'trimestre2': return mois >= 4 && mois <= 6
       case 'trimestre3': return mois >= 7 && mois <= 9
@@ -387,6 +625,10 @@ const seancesTriees = computed(() => {
       tarifConvenu,
       couleurVoyant,
       poidsVoyant,
+      situation: situation(montantPaye, tarifConvenu),
+      nomCourt: !s.patientId
+        ? 'Non attribué'
+        : (patient ? nomAbrege(patient.nom, patient.prenom) : abregerNomComplet(s.patientNomArchive || 'Patient supprimé')),
       chaineTrimestre: calculerTrimestre(s.date)
     }
   })
@@ -417,6 +659,20 @@ const seancesTriees = computed(() => {
   })
 })
 
+// Liste réellement affichée : le tableau détaillé, ou la vue compacte avec son tri et son filtre
+const seancesAffichees = computed(() => {
+  const trouvees = seancesTriees.value.filter(s => correspondRecherche(s.patientNom, texteRecherche.value))
+  if (!compact.value) return trouvees
+  const signe = sensCompact.value === 'asc' ? 1 : -1
+  const parNom = (a, b) => a.patientNom.localeCompare(b.patientNom, 'fr', { sensitivity: 'base' })
+  const parDate = (a, b) => String(a.date).localeCompare(String(b.date))
+  return trouvees
+    .filter(s => filtreSituation.value === 'tous' || s.situation === filtreSituation.value)
+    .sort((a, b) => triCompact.value === 'patient'
+      ? signe * parNom(a, b) || parDate(b, a)   // même patient : les plus récentes d'abord
+      : signe * parDate(a, b) || parNom(a, b))
+})
+
 const basculerTri = (colonne) => {
   if (colonneTriActuelle.value === colonne) {
     triAscendant.value = !triAscendant.value
@@ -427,11 +683,11 @@ const basculerTri = (colonne) => {
 }
 
 const totalMontantFiltre = computed(() => {
-  return seancesTriees.value.reduce((sum, s) => sum + (Number(s.montant) || 0), 0)
+  return seancesAffichees.value.reduce((sum, s) => sum + (Number(s.montant) || 0), 0)
 })
 
 const nombrePatientsDifferents = computed(() => {
-  const setP = new Set(seancesTriees.value.filter(s => s.patientId).map(s => s.patientId))
+  const setP = new Set(seancesAffichees.value.filter(s => s.patientId).map(s => s.patientId))
   return setP.size
 })
 
@@ -546,33 +802,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Compteur discret, sous la barre supérieure */
-.compteur-discret {
-  margin: -6px 4px 6px;
-  height: 18px;
-  line-height: 18px;
-  font-size: 12px;
-  color: var(--c-faint);
-  text-align: right;
-}
 
 .seances-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 120px - 24px); /* 24 px = compteur */
+  flex: 1;
+  min-height: 360px;
   background: var(--c-surface);
   border-radius: 12px;
   border: 1px solid var(--c-border);
   overflow: hidden;
-}
-
-.seances-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--c-border);
-  background-color: var(--c-surface);
 }
 
 .seances-header-bar h2 {
@@ -585,14 +824,18 @@ onMounted(() => {
 .period-filters-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--c-border);
   background-color: var(--c-page);
+  overflow-x: auto; /* écran très étroit : la ligne défile au lieu de passer à la ligne */
 }
 
 .btn-filter-period {
-  padding: 8px 14px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 8px;
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
   border-radius: 8px;
@@ -610,39 +853,225 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.checkbox-trimestre-label {
+/* Petit point sur le bouton du trimestre en cours */
+.point-en-cours {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #2563eb;
+  vertical-align: middle;
+}
+
+/* Barre de séparation entre les groupes de filtres */
+.separateur {
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  margin: 0 2px;
+  background: var(--c-border-strong);
+}
+
+select.btn-filter-period {
+  height: 34px;
+  width: 80px;
+}
+
+.btn-effacer-plage {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--c-muted);
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* « Trimestre en cours » : discret, dans le pied de page */
+.case-trimestre {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 16px;
+  font-size: 12px;
+  color: var(--c-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.case-trimestre input {
+  accent-color: #2563eb;
+}
+
+.groupe-affichage {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-outil {
+  padding: 6px 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-outil.actif {
+  border-color: #2563eb;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.btn-outil:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-sens {
+  min-width: 40px;
+}
+
+.seances-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--c-border);
+  background-color: var(--c-surface);
+}
+
+/* Nom de la vue en cours, à droite de la ligne des boutons */
+.titre-vue {
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--c-text-strong);
+  white-space: nowrap;
+}
+
+.recherche-bar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.champ-recherche {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  font-size: 16px; /* 16 px : évite le zoom automatique sur iPad / iPhone */
+  background: var(--c-surface);
+  color: var(--c-text);
+  outline: none;
+}
+
+.champ-recherche:focus {
+  border-color: #2563eb;
+}
+
+.btn-deployer-tri {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto; /* aligné à droite */
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: var(--c-bandeau);
+  color: var(--c-text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-deployer-tri.filtre-cache::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
+.compact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--c-border-strong);
+  background: var(--c-bandeau); /* même fond que l'en-tête de la vue détaillée */
+}
+
+.groupe-tri {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--c-text-2);
-  cursor: pointer;
-  user-select: none;
 }
 
-.checkbox-trimestre-label input[type="checkbox"] {
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
-  accent-color: #2563eb;
-}
-
-.btn-primary-add {
+.filtres-situation {
   margin-left: auto;
-  padding: 8px 16px;
-  background-color: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
+  flex-wrap: wrap;
 }
+
+.grille-compacte {
+  display: grid;
+  grid-template-columns: repeat(var(--nb-colonnes, 1), minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 16px;
+  align-content: start;
+}
+
+.ligne-compacte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+  cursor: pointer;
+  text-align: left;
+}
+
+.ligne-compacte:hover {
+  background: var(--c-page);
+}
+
+.nom-compact {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+/* Même code couleur que Récap : rouge = dû, vert = en avance */
+.nom-compact.du { color: var(--c-danger); }
+.nom-compact.avance { color: var(--c-success); }
+
+.date-compacte {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
 
 .table-wrapper {
   flex: 1;
   overflow-y: auto;
+  padding-bottom: 32px; /* la dernière ligne peut remonter au-dessus du bouton « + » */
 }
 
 .seances-table {
@@ -654,7 +1083,7 @@ onMounted(() => {
 .seances-table th {
   position: sticky;
   top: 0;
-  background: var(--c-hover);
+  background: var(--c-bandeau);
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 700;
@@ -664,7 +1093,7 @@ onMounted(() => {
 }
 
 .th-sortable { cursor: pointer; }
-.th-sortable:hover { background: var(--c-track); }
+.seances-table th.th-sortable:hover { background: var(--c-border-strong); }
 
 .sort-arrow {
   font-size: 10px;
@@ -752,6 +1181,7 @@ onMounted(() => {
   border-top: 1px solid var(--c-border);
   font-size: 14px;
   color: var(--c-text-2);
+  padding-right: 96px; /* place du bouton « + » : le total reste visible */
 }
 
 .stat-spacer { flex: 1; }

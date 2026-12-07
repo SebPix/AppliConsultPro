@@ -1019,7 +1019,7 @@ const gererSwipe = () => {
       </header>
 
       <section class="content-body">
-       <div class="content-inner">
+       <div class="content-inner" :class="{ 'pleine-hauteur': ['patients', 'recapPatients', 'seances'].includes(currentTab) }">
         <AccueilView 
           v-if="currentTab === 'accueil'" 
           :project-id="activeProjectId" 
@@ -1739,11 +1739,22 @@ html, body, #app {
   letter-spacing: normal;
 }
 
-/* Projet actif, en petit dans le coin haut droit */
+/* Projet actif, en petit dans le coin haut droit. Hors du flux : il ne décale pas le titre de la page ;
+   s'il est très long, il passe par-dessous celui-ci. */
+.top-bar {
+  position: relative;
+}
+
+.top-bar-left {
+  position: relative;
+  z-index: 1; /* le titre reste au-dessus du nom du projet */
+}
+
 .projet-actif {
-  align-self: flex-start;
-  margin: -10px -14px 0 16px;
-  max-width: 40%;
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  max-width: calc(100% - 32px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1783,6 +1794,14 @@ html, body, #app {
 
 /* Barre latérale déployée : la place restante peut être trop étroite (iPad en portrait).
    Le contenu garde alors une largeur minimale et la fenêtre principale défile horizontalement. */
+/* Pages à liste (Patients, Récap, Séances) : le cadre occupe exactement la place restante,
+   son pied (compteurs, total) reste donc visible sans faire défiler la page */
+.content-inner.pleine-hauteur {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .app-container:not(.sidebar-collapsed) .content-inner {
   min-width: 720px;
 }
