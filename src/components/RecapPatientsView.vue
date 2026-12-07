@@ -136,6 +136,7 @@
                 {{ patientDetail.texteSoldeDetail }}
               </strong>
             </div>
+            <p v-if="libelleReport(patientDetail)" class="note-report">{{ libelleReport(patientDetail) }}</p>
           </section>
 
           <!-- Bilan par Trimestre -->
@@ -234,6 +235,7 @@ import BarreClassement from './BarreClassement.vue'
 import EnteteListe from './EnteteListe.vue'
 import BoutonTri from './BoutonTri.vue'
 import { correspondRecherche } from '../seances.js'
+import { soldeReporte, libelleReport } from '../projets.js'
 import LigneContexte from './LigneContexte.vue'
 import CompteurFileActive from './CompteurFileActive.vue'
 import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
@@ -243,6 +245,10 @@ const props = defineProps({
   projectId: {
     type: [Number, String],
     required: true
+  },
+  annee: { // année du projet actif
+    type: Number,
+    default: () => new Date().getFullYear()
   }
 })
 
@@ -255,7 +261,7 @@ const patientDetail = ref(null)
 
 const seancesEditions = ref({})
 
-const anneeCourante = new Date().getFullYear()
+const anneeCourante = props.annee // année du projet (le composant est recréé si elle change)
 
 const filtres = [
   { id: 'dues', label: 'Dû' },
@@ -314,7 +320,7 @@ const patientsEnrichis = computed(() => {
       return sum + tarifSeance
     }, 0)
 
-    const solde = totalPaye - totalDu
+    const solde = soldeReporte(p) + totalPaye - totalDu
 
     let texteSolde = '0,00 €'
     let texteSoldeDetail = '0,00 € (Équilibre)'
@@ -478,6 +484,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.note-report {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
 .point-compteurs {
   margin: 0 8px;
 }

@@ -91,7 +91,7 @@ export const makeTableAdapter = (db, name, { order, refsPatient = false }) => ({
 // ---------- Projets (liste stockée dans localStorage) ----------
 export const makeProjectsAdapter = (storage) => {
   const LIST = 'appli_projects'
-  const META = 'sync_projects_meta' // { [id]: { nom, u } }
+  const META = 'sync_projects_meta' // { [id]: { nom, sig, u } }
 
   const readList = () => {
     try { return JSON.parse(storage.getItem(LIST) || '[]') } catch { return [] }
@@ -100,6 +100,12 @@ export const makeProjectsAdapter = (storage) => {
     try { return JSON.parse(storage.getItem(META) || '{}') } catch { return {} }
   }
   const idOf = (p) => `prj-${p.id}`
+  // Ce qui, en changeant, doit être renvoyé aux autres appareils. Une année seulement devinée
+  // (anneeAuto) n'en fait pas partie : elle ne doit pas écraser un choix fait ailleurs.
+  const signature = (p) => JSON.stringify([
+    p.nom || p.name || 'Nom du projet', p.anneeAuto ? null : (p.annee ?? null), p.refDepuis || 0, !!p.archive,
+    ...(p.nomOrigine ? [p.nomOrigine] : []), ...(p.archiveLe ? [p.archiveLe] : [])
+  ])
 
   return {
     kind: 'projects',
@@ -113,12 +119,18 @@ export const makeProjectsAdapter = (storage) => {
       const out = list.map(p => {
         const nom = p.nom || p.name || 'Nom du projet'
         const m = meta[p.id]
-        if (!m || m.nom !== nom) {
-          meta[p.id] = { nom, u: Date.now() }
+        const sig = signature(p)
+        if (!m || (m.sig ?? signature({ nom: m.nom })) !== sig) {
+          meta[p.id] = { nom, sig, u: Date.now() }
           changed = true
         }
         const u = meta[p.id].u
-        return { id: idOf(p), u, build: () => ({ k: 'projects', r: { id: Number(p.id), nom } }) }
+        const r = {
+          id: Number(p.id), nom,
+          annee: p.annee ?? null, anneeAuto: !!p.anneeAuto, refDepuis: p.refDepuis || 0, archive: !!p.archive,
+          nomOrigine: p.nomOrigine || '', archiveLe: p.archiveLe || 0
+        }
+        return { id: idOf(p), u, build: () => ({ k: 'projects', r }) }
       })
       // nettoyage des métadonnées de projets supprimés
       for (const pid of Object.keys(meta)) {
@@ -137,14 +149,38 @@ export const makeProjectsAdapter = (storage) => {
     },
 
     async applyRemote(id, payload, u) {
-      const { id: pid, nom } = payload.r
+      const { id: pid, nom, annee, anneeAuto, refDepuis, archive, nomOrigine, archiveLe } = payload.r
       const list = readList()
       const i = list.findIndex(p => Number(p.id) === Number(pid))
-      if (i >= 0) list[i] = { ...list[i], id: Number(pid), nom }
-      else list.push({ id: Number(pid), nom })
+      const projet = { ...(i >= 0 ? list[i] : {}), id: Number(pid), nom }
+      // Une version plus ancienne de l'appli n'envoie que le nom : on garde alors les valeurs locales
+      const anneeConfirmeeIci = projet.annee && !projet.anneeAuto
+      if (annee != null && !(anneeAuto && anneeConfirmeeIci)) {
+        projet.annee = annee
+        if (anneeAuto) projet.anneeAuto = true
+        else delete projet.anneeAuto
+      }
+      if (refDepuis !== undefined) {
+        if (refDepuis) projet.refDepuis = refDepuis
+        else delete projet.refDepuis
+      }
+      if (nomOrigine !== undefined) {
+        if (nomOrigine) projet.nomOrigine = nomOrigine
+        else delete projet.nomOrigine
+      }
+      if (archiveLe !== undefined) {
+        if (archiveLe) projet.archiveLe = archiveLe
+        else delete projet.archiveLe
+      }
+      if (archive !== undefined) {
+        if (archive) projet.archive = true
+        else delete projet.archive
+      }
+      if (i >= 0) list[i] = projet
+      else list.push(projet)
       storage.setItem(LIST, JSON.stringify(list))
       const meta = readMeta()
-      meta[pid] = { nom, u }
+      meta[pid] = { nom, sig: signature(projet), u }
       storage.setItem(META, JSON.stringify(meta))
     },
 

@@ -218,6 +218,10 @@ const props = defineProps({
   projectId: {
     type: [Number, String],
     required: true
+  },
+  annee: { // année du projet actif
+    type: Number,
+    default: () => new Date().getFullYear()
   }
 })
 
@@ -227,7 +231,7 @@ const saisie = ref(null)
 const saisieTaux = ref(null)
 const saisiePaiement = ref(null)
 const erreur = ref('')
-const anneeCourante = new Date().getFullYear()
+const anneeCourante = props.annee // année du projet (le composant est recréé si elle change)
 
 const duProjetEtDeLAnnee = (d) => String(d.projectId) === String(props.projectId) && d.annee === anneeCourante
 

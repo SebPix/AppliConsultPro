@@ -260,6 +260,7 @@
                     {{ texteSoldeForm }}
                   </strong>
                 </div>
+                <p v-if="libelleReport(ficheForm)" class="note-report">{{ libelleReport(ficheForm) }}</p>
               </fieldset>
             </form>
           </div>
@@ -305,6 +306,7 @@ import LigneContexte from './LigneContexte.vue'
 import BoutonAjouter from './BoutonAjouter.vue'
 import CompteurFileActive from './CompteurFileActive.vue'
 import { usePrefsListe, trierPatients, estDansFileActive, fileActiveSeule, nombreFileActive } from '../listePatients.js'
+import { soldeReporte, libelleReport } from '../projets.js'
 
 const props = defineProps({
   projectId: {
@@ -453,7 +455,7 @@ const chargerDonnees = async () => {
   
   patients.value = patientsFiltresProjet.map(p => ({
     ...p,
-    solde: calculerSoldePatient(p.id, p.tarifParDefaut)
+    solde: soldeReporte(p) + calculerSoldePatient(p.id, p.tarifParDefaut)
   }))
 }
 
@@ -552,7 +554,7 @@ watch(form, async (nouveauForm) => {
     try {
       const newId = await db.patients.add({
         projectId: props.projectId,
-        numero: patients.value.length + 1,
+        numero: Math.max(0, ...patients.value.map(p => Number(p.numero) || 0)) + 1,
         dateCreation: Date.now(),
         ...payloadDepuisFormulaire(nouveauForm)
       })
@@ -577,7 +579,7 @@ watch(form, async (nouveauForm) => {
   const idx = patients.value.findIndex(p => p.id === nouveauForm.id)
   if (idx !== -1) {
     const updated = { ...patients.value[idx], ...payload, updatedAt: Date.now() }
-    updated.solde = calculerSoldePatient(updated.id, updated.tarifParDefaut)
+    updated.solde = soldeReporte(updated) + calculerSoldePatient(updated.id, updated.tarifParDefaut)
     patients.value[idx] = updated
   }
 }, { deep: true })
@@ -659,8 +661,11 @@ const confirmerSuppression = async () => {
 }
 
 // --- CALCUL DE L'AFFICHAGE FINANCIER DANS LE FORMULAIRE ---
+// Fiche enregistrée correspondant au formulaire (porte le solde reporté de l'année précédente)
+const ficheForm = computed(() => patients.value.find(p => p.id === form.id) || null)
+
 const soldeForm = computed(() => {
-  return calculerSoldePatient(form.id, form.tarifParDefaut)
+  return soldeReporte(ficheForm.value) + calculerSoldePatient(form.id, form.tarifParDefaut)
 })
 
 const couleurSoldeForm = computed(() => calculerCouleurSolde(soldeForm.value))
@@ -687,6 +692,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.note-report {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
 
 .patients-main-container {
   display: flex;

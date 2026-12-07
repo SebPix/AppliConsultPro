@@ -68,7 +68,7 @@
       <select
         :value="!plageActive && filtreTemporelActuel === 'mois' ? moisChoisi : ''"
         :class="['btn-filter-period', { active: !plageActive && filtreTemporelActuel === 'mois' }]"
-        aria-label="Choisir un mois de l'année en cours"
+        :aria-label="`Choisir un mois de ${annee}`"
         @change="choisirMois($event.target.value)"
       >
         <option value="" disabled>Mois</option>
@@ -207,7 +207,7 @@
       <div class="stat-separator">•</div>
       <div class="stat-item">Patients : <strong>{{ nombrePatientsDifferents }}</strong></div>
       <div class="stat-spacer"></div>
-      <label class="case-trimestre">
+      <label v-if="projetDeLAnnee" class="case-trimestre">
         <input type="checkbox" v-model="trimestreEnCoursActif" @change="basculerTrimestreEnCours" />
         Trimestre en cours
       </label>
@@ -219,6 +219,7 @@
       :debut="dateDebut"
       :fin="dateFin"
       :dates-marquees="joursAvecSeance"
+      :repere="projetDeLAnnee ? '' : dateParDefaut()"
       @appliquer="appliquerPlage"
       @fermer="calendrierOuvert = false"
     />
@@ -242,6 +243,9 @@
           <div class="form-group">
             <label>Date de la séance</label>
             <input v-model="form.date" type="date" required class="form-input" />
+            <p v-if="dateHorsAnnee" class="avertissement-annee" role="alert">
+              ⚠️ Ce projet porte sur {{ annee }} : à cette date, la séance ne comptera pas dans ses totaux de l'année.
+            </p>
           </div>
 
           <div class="form-group">
@@ -351,17 +355,27 @@ const props = defineProps({
   projectId: {
     type: [Number, String],
     required: true
+  },
+  annee: { // année du projet actif
+    type: Number,
+    default: () => new Date().getFullYear()
   }
 })
 
 const patients = ref([])
 const seances = ref([])
 
+// Année du projet : s'il s'agit d'une autre année que celle en cours, la notion de
+// « trimestre en cours » n'a pas de sens, on affiche toute l'année
+const anneeDuJour = new Date().getFullYear()
+const projetDeLAnnee = props.annee === anneeDuJour
+
 // Par défaut, coché donc positionné sur le trimestre en cours
-const trimestreEnCoursActif = ref(true)
+const trimestreEnCoursActif = ref(projetDeLAnnee)
 
 // Fonction utilitaire pour déterminer l'ID du trimestre actuel (ex: 'trimestre2')
 const obtenirTrimestreActuelId = () => {
+  if (!projetDeLAnnee) return null
   const mois = new Date().getMonth() + 1
   if (mois <= 3) return 'trimestre1'
   if (mois <= 6) return 'trimestre2'
@@ -369,7 +383,7 @@ const obtenirTrimestreActuelId = () => {
   return 'trimestre4'
 }
 
-const filtreTemporelActuel = ref(obtenirTrimestreActuelId())
+const filtreTemporelActuel = ref(obtenirTrimestreActuelId() || 'annee')
 
 // --- Mode d'affichage, colonnes et tri de la vue compacte (mémorisés sur l'appareil) ---
 const lirePref = (cle, valides, defaut) => {
@@ -423,10 +437,10 @@ const calendrierOuvert = ref(false)
 const dateDebut = ref('')
 const dateFin = ref('')
 const plageActive = computed(() => !!dateDebut.value)
-// « 04/12 » pour l'année en cours, « 04/12/25 » sinon (la ligne des périodes doit rester courte)
+// « 04/12 » pour l'année du projet, « 04/12/25 » sinon (la ligne des périodes doit rester courte)
 const dateCourte = (iso) => {
   const [annee, mois, jour] = iso.split('-')
-  return Number(annee) === new Date().getFullYear() ? `${jour}/${mois}` : `${jour}/${mois}/${annee.slice(2)}`
+  return Number(annee) === props.annee ? `${jour}/${mois}` : `${jour}/${mois}/${annee.slice(2)}`
 }
 const libellePlage = computed(() => {
   if (!plageActive.value) return ''
@@ -490,7 +504,7 @@ const NOMS_MOIS = [
   'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
   'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
 ]
-const moisChoisi = ref(new Date().getMonth() + 1)
+const moisChoisi = ref(projetDeLAnnee ? new Date().getMonth() + 1 : (props.annee < anneeDuJour ? 12 : 1))
 
 // 2. Chargement des données filtrées selon le projet actif
 const chargerDonnees = async () => {
@@ -552,7 +566,6 @@ const choisirMois = (valeur) => {
 }
 
 const seancesFiltrees = computed(() => {
-  const anneeCourante = new Date().getFullYear()
   const parId = new Map(patients.value.map(p => [p.id, p]))
   
   return seances.value.filter(s => {
@@ -576,7 +589,7 @@ const seancesFiltrees = computed(() => {
     const annee = d.getFullYear()
     const mois = d.getMonth() + 1
 
-    if (annee !== anneeCourante) return false
+    if (annee !== props.annee) return false
 
     switch (filtreTemporelActuel.value) {
       case 'mois': return mois === moisChoisi.value
@@ -696,13 +709,20 @@ const formerDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString('fr-FR')
 }
 
+// Date proposée : aujourd'hui, ou la borne de l'année du projet la plus proche
+const dateParDefaut = () => {
+  if (projetDeLAnnee) return new Date().toISOString().slice(0, 10)
+  return props.annee < anneeDuJour ? `${props.annee}-12-31` : `${props.annee}-01-01`
+}
+const dateHorsAnnee = computed(() => !!form.date && Number(String(form.date).slice(0, 4)) !== props.annee)
+
 const ouvrirModalAjout = () => {
   seanceEnEdition.value = null
   const premierPatient = patients.value[0] || null
   const tarifInitial = premierPatient ? Number(premierPatient.tarifParDefaut ?? 60.0) : 60.0
   Object.assign(form, {
     patientId: premierPatient ? premierPatient.id : null,
-    date: new Date().toISOString().slice(0, 10),
+    date: dateParDefaut(),
     tarif: tarifInitial,
     montant: tarifInitial,
     moyenPaiement: 'CB',
@@ -802,6 +822,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.avertissement-annee {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-danger);
+}
+
 
 .seances-container {
   display: flex;

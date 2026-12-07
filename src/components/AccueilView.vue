@@ -8,6 +8,27 @@
 
     </div>
 
+    <!-- Rappels : fin d'année et export JSON -->
+    <div v-if="rappelAnnee" class="rappel">
+      <p v-if="rappelAnnee === 'bientot'">
+        <strong>Attention, il va bientôt falloir créer l'année suivante.</strong>
+        Cliquez sur « Créer l'année suivante » lorsque cette année référence en cours sera achevée.
+        Pas de panique, vous pourrez y revenir si besoin.
+      </p>
+      <p v-else>
+        <strong>L'année {{ annee }} est terminée : il reste à créer l'année suivante.</strong>
+        Cliquez sur « Créer l'année suivante ». Pas de panique, vous pourrez revenir sur {{ annee }} si besoin.
+      </p>
+      <button type="button" class="rappel-bouton" @click="$emit('gerer-projets')">Gestion des projets</button>
+    </div>
+    <div v-if="rappelExport" class="rappel">
+      <p>
+        <strong>Fin du trimestre {{ rappelExport.trimestre }} {{ rappelExport.annee }} : pensez à exporter.</strong>
+        Le fichier JSON, rangé hors du navigateur, est votre vraie sécurité en cas de panne, de perte de
+        l'appareil ou d'effacement des données.
+      </p>
+      <button type="button" class="rappel-bouton" @click="$emit('exporter')">📦 Exporter JSON</button>
+    </div>
 
     <!-- Grille des modules -->
     <div class="modules-grid">
@@ -59,7 +80,7 @@
         
         <!-- Groupe Séances -->
         <div class="stat-subgroup">
-          <span class="stat-label">Séances (année) :</span>
+          <span class="stat-label">Séances {{ annee }} :</span>
           <span class="stat-value-main">{{ totalSeances ?? 0 }}</span>
           <div class="stat-details-inline">
             <span>T1: <strong>{{ seancesT1 ?? 0 }}</strong></span>
@@ -73,7 +94,7 @@
 
         <!-- Groupe Sommes versées -->
         <div class="stat-subgroup">
-          <span class="stat-label">Versé (année) :</span>
+          <span class="stat-label">Versé {{ annee }} :</span>
           <span class="stat-value-main">{{ (totalVerses || 0).toFixed(2) }} €</span>
           <div class="stat-details-inline">
             <span>T1: <strong>{{ (versesT1 || 0).toFixed(2) }} €</strong></span>
@@ -116,6 +137,7 @@ import { computed } from 'vue'
 import CompteurFileActive from './CompteurFileActive.vue'
 import IconeRubrique from './IconeRubrique.vue'
 import { nombreFileActive } from '../listePatients.js'
+import { soldeReporte } from '../projets.js'
 
 const props = defineProps({
   projectId: {
@@ -137,10 +159,22 @@ const props = defineProps({
   seances: {
     type: Array,
     default: () => []
+  },
+  annee: { // année du projet actif
+    type: Number,
+    default: () => new Date().getFullYear()
+  },
+  rappelAnnee: { // 'bientot', 'terminee' ou null
+    type: String,
+    default: null
+  },
+  rappelExport: { // { trimestre, annee } ou null
+    type: Object,
+    default: null
   }
 })
 
-const emit = defineEmits(['naviguer'])
+const emit = defineEmits(['naviguer', 'gerer-projets', 'exporter'])
 
 /* ==========================================
    0. ISOLATION PAR PROJET ACTIF
@@ -211,13 +245,8 @@ const patientsFileActive = computed(() => nombreFileActive(patientsDuProjet.valu
 // Total Solde (Payé - Dû) du projet à ce jour
 const totalSolde = computed(() => {
   const listPatients = patientsDuProjet.value
-  
-  if (listPatients.length && listPatients.some(p => p.solde !== undefined && p.solde !== null)) {
-    return listPatients.reduce((acc, p) => acc + toNumber(p.solde), 0)
-  }
-
+  const reportes = listPatients.reduce((acc, p) => acc + soldeReporte(p), 0)
   const listSeances = seancesDuProjet.value
-  if (!listSeances.length) return 0
 
   const mapPatients = new Map(
     listPatients.map(p => [String(p.id), toNumber(p.tarifParDefaut ?? p.tarif ?? 60)])
@@ -232,23 +261,21 @@ const totalSolde = computed(() => {
     const du = toNumber(s?.tarif ?? s?.tarifConvenu ?? s?.tarifEffectif ?? tarifPatient ?? 60)
 
     return acc + (paye - du)
-  }, 0)
+  }, reportes)
 })
 
 /* ==========================================
-   3. STATISTIQUES PAR TRIMESTRE (Année en cours)
+   3. STATISTIQUES PAR TRIMESTRE (année du projet)
    ========================================== */
 
-const anneeCourante = new Date().getFullYear()
-
-// Filtre des séances du projet pour l'année en cours
+// Filtre des séances du projet pour son année
 const seancesAnneeCourante = computed(() => {
   const listSeances = seancesDuProjet.value
   if (!listSeances.length) return []
   
   return listSeances.filter(s => {
     const { annee } = getDateInfo(s.date)
-    return annee === anneeCourante
+    return annee === props.annee
   })
 })
 
@@ -349,6 +376,36 @@ const compteursModules = computed(() => ({
   margin-bottom: 0;
 }
 
+
+.rappel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--c-bd-yellow);
+  background: var(--c-tint-yellow);
+  color: var(--c-tx-yellow);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.rappel p {
+  flex: 1 1 320px;
+}
+
+.rappel-bouton {
+  padding: 8px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .accueil-header {
   margin-bottom: 24px;

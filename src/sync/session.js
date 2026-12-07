@@ -266,7 +266,7 @@ const wipeLocalData = async () => {
   const toRemove = []
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)
-    if (k && (k.startsWith('appli_saves_') || ['appli_projects', 'appli_active_project_id', 'sync_projects_meta', 'sync_settings_meta'].includes(k))) toRemove.push(k)
+    if (k && (k.startsWith('appli_saves_') || k.startsWith('appli_export_') || ['appli_projects', 'appli_active_project_id', 'sync_projects_meta', 'sync_settings_meta'].includes(k))) toRemove.push(k)
   }
   toRemove.forEach(k => localStorage.removeItem(k))
 }

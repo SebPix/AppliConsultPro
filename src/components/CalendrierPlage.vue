@@ -47,6 +47,7 @@ import { choisirJour } from '../seances.js'
 const props = defineProps({
   debut: { type: String, default: '' },
   fin: { type: String, default: '' },
+  repere: { type: String, default: '' }, // date dont le mois s'ouvre par défaut (sinon aujourd'hui)
   datesMarquees: { type: Set, default: () => new Set() } // jours ayant au moins une séance
 })
 defineEmits(['appliquer', 'fermer'])
@@ -60,8 +61,8 @@ const maintenant = new Date()
 const aujourdhui = enIso(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate())
 
 const choix = ref({ debut: props.debut, fin: props.fin })
-const repere = (props.debut || aujourdhui).split('-')
-const mois = ref(new Date(Number(repere[0]), Number(repere[1]) - 1, 1))
+const ouverture = (props.debut || props.repere || aujourdhui).split('-')
+const mois = ref(new Date(Number(ouverture[0]), Number(ouverture[1]) - 1, 1))
 
 const changerMois = (pas) => {
   mois.value = new Date(mois.value.getFullYear(), mois.value.getMonth() + pas, 1)

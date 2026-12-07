@@ -14,6 +14,15 @@ import SeancesView from './components/SeancesView.vue'
 import FacturesView from './components/FacturesView.vue'
 import UrssafView from './components/UrssafView.vue'
 import IconeRubrique from './components/IconeRubrique.vue'
+import NomProjet from './components/NomProjet.vue'
+import BulleSurvol from './components/BulleSurvol.vue'
+import DialogueAnneeSuivante from './components/DialogueAnneeSuivante.vue'
+import DialogueSoldes from './components/DialogueSoldes.vue'
+import {
+  normaliserProjet, anneeDeduite, referenceDe, estReference, definirReference, retirerReference,
+  references, rappelAnneeSuivante, apresMiDecembre, exportAFaire, cleLignee, nomDeReference, harmoniserNoms, mentionArchivee
+} from './projets.js'
+import { preparerAnneeSuivante, creerAnneeSuivante, preparerActualisation, appliquerActualisation } from './report.js'
 
 // ==========================================
 // 1. ÉTAT D'AUTHENTIFICATION ET SÉCURITÉ
@@ -207,10 +216,64 @@ const getActiveProjectId = () => {
   return activeProjectId.value
 }
 
-const currentProjectName = computed(() => {
-  const activeProject = projects.value.find(p => p.id === activeProjectId.value)
-  return activeProject?.nom || 'Nom du projet'
+const anneeDuJour = new Date().getFullYear()
+
+const projetActif = computed(() => projects.value.find(p => p.id === activeProjectId.value) || null)
+const currentProjectName = computed(() => projetActif.value?.nom || 'Nom du projet')
+
+// Année du projet actif : toutes les pages (Accueil, Récap, Séances, URSSAF) s'appuient sur elle
+const anneeActive = computed(() => projetActif.value?.annee || anneeDuJour)
+const estRef = (id) => estReference(projects.value, projects.value.find(p => p.id === id))
+const actifEstRef = computed(() => estReference(projects.value, projetActif.value))
+// Alerte (barre latérale grise, message sur l'accueil) : le projet chargé n'est pas une référence
+const horsReference = computed(() => !!projetActif.value && !actifEstRef.value)
+
+const refPrecedente = computed(() => referenceDe(projects.value, anneeActive.value - 1))
+const refSuivante = computed(() => referenceDe(projects.value, anneeActive.value + 1))
+// Fonction (et non computed) : la date est relue à chaque ouverture de la fenêtre
+const anneeSuivanteUrgente = () => apresMiDecembre(anneeActive.value)
+
+// Références par année, l'année en cours toujours en tête de liste (même sans référence)
+const listeReferences = computed(() => {
+  const liste = references(projects.value).map(p => ({ annee: p.annee, projet: p }))
+  if (!liste.some(r => r.annee === anneeDuJour)) liste.push({ annee: anneeDuJour, projet: null })
+  return liste.sort((a, b) => b.annee - a.annee)
 })
+
+const triParAnnee = (a, b) =>
+  (b.annee || 0) - (a.annee || 0) || (estRef(b.id) ? 1 : 0) - (estRef(a.id) ? 1 : 0) || a.id - b.id
+const projetsVisibles = computed(() => projects.value.filter(p => !p.archive).sort(triParAnnee))
+const projetsArchives = computed(() => projects.value.filter(p => p.archive).sort(triParAnnee))
+const showArchives = ref(false)
+const groupesProjets = computed(() => [
+  { id: 'visibles', titre: '📋 Liste des projets', liste: projetsVisibles.value, ouvert: showProjectListDropdown.value },
+  { id: 'archives', titre: `🗄️ Projets archivés (${projetsArchives.value.length})`, liste: projetsArchives.value, ouvert: showArchives.value }
+])
+const basculerGroupe = (id) => {
+  if (id === 'visibles') showProjectListDropdown.value = !showProjectListDropdown.value
+  else showArchives.value = !showArchives.value
+}
+
+// Donne une année aux projets qui n'en ont pas encore
+const completerAnnees = async () => {
+  if (!projects.value.some(p => !p.annee)) return
+  const toutes = await db.seances.toArray()
+  for (const p of projects.value) {
+    if (p.annee) continue
+    p.annee = anneeDeduite(p.nom, toutes.filter(s => String(s.projectId) === String(p.id)))
+    p.anneeAuto = true
+  }
+}
+
+// ---------- Rappels d'export JSON (date du dernier export, propre à l'appareil) ----------
+const cleExport = (id) => `appli_export_${id}`
+const versionExports = ref(0) // l'écriture dans localStorage n'est pas observée par Vue
+const rappelExport = computed(() => {
+  versionExports.value
+  if (!actifEstRef.value || !seances.value.length) return null
+  return exportAFaire(anneeActive.value, Number(localStorage.getItem(cleExport(activeProjectId.value))) || 0)
+})
+const rappelAnnee = computed(() => rappelAnneeSuivante(projects.value, projetActif.value))
 
 const projetsFormatted = computed(() => {
   return projects.value.map(p => ({
@@ -218,6 +281,128 @@ const projetsFormatted = computed(() => {
     nom: p.nom || 'Nom du projet'
   }))
 })
+
+// ---------- Année et référence ----------
+const modifierAnnee = () => {
+  const proj = projetActif.value
+  if (!proj) return
+  const saisie = prompt("Année de ce projet (les pages et les totaux ne portent que sur elle) :", String(proj.annee || anneeDuJour))
+  if (saisie === null) return
+  const annee = Number(saisie.trim())
+  if (!/^20\d{2}$/.test(saisie.trim())) return alert("Indiquez une année sur 4 chiffres, par exemple 2026.")
+  if (annee !== proj.annee) {
+    if (actifEstRef.value) {
+      const retour = proj.nomOrigine ? ` et reprend son nom « ${proj.nomOrigine} »` : ''
+      if (!confirm(`« ${proj.nom} » est la référence ${proj.annee}. En changeant son année, il perd ce statut${retour}. Continuer ?`)) return
+      retirerReference(projects.value, proj.annee)
+    }
+    delete proj.refDepuis
+  }
+  proj.annee = annee
+  delete proj.anneeAuto
+}
+
+const definirCommeReference = () => {
+  const proj = projetActif.value
+  if (!proj) return
+  const actuelle = referenceDe(projects.value, proj.annee)
+  const impose = nomDeReference(proj.annee)
+  const lignes = [`Définir « ${proj.nom} » comme référence ${proj.annee} ?`]
+  if (proj.nom !== impose) {
+    lignes.push(`Il sera renommé « ${impose} ». Son nom d'origine est gardé en mémoire et lui sera rendu s'il n'est plus la référence.`)
+  }
+  if (actuelle) {
+    lignes.push(actuelle.nomOrigine
+      ? `La référence actuelle perdra ce statut et reprendra son nom « ${actuelle.nomOrigine} ».`
+      : `La référence actuelle « ${actuelle.nom} » perdra ce statut.`)
+  }
+  if (confirm(lignes.join('\n\n'))) definirReference(projects.value, proj.id)
+}
+
+const retirerStatutReference = () => {
+  const proj = projetActif.value
+  if (!proj) return
+  const retour = proj.nomOrigine ? ` Il reprendra son nom « ${proj.nomOrigine} ».` : ''
+  if (confirm(`Retirer à « ${proj.nom} » son statut de référence ${proj.annee} ? L'année ${proj.annee} n'aura plus de référence.${retour}`)) {
+    retirerReference(projects.value, proj.annee)
+  }
+}
+
+const basculerArchive = (id) => {
+  const proj = projects.value.find(p => p.id === id)
+  if (!proj) return
+  if (proj.archive) {
+    delete proj.archive
+    delete proj.archiveLe
+  } else {
+    proj.archive = true
+    proj.archiveLe = Date.now()
+  }
+}
+
+// Infobulle d'une référence qui a été renommée « ANNEE AAAA »
+const bulleOrigine = (proj) => (proj.nomOrigine ? `projet d'origine : ${proj.nomOrigine}` : '')
+
+// ---------- Année suivante et actualisation des soldes ----------
+const dialogueAnnee = ref(null) // { sourceId, nomSource, annee, fiches, exporte }
+const dialogueSoldes = ref(null) // { sourceId, cibleId, nomSource, annee, ecarts }
+const reportEnCours = ref(false)
+
+const ouvrirAnneeSuivante = async () => {
+  const source = projetActif.value
+  if (!source || !actifEstRef.value || refSuivante.value) return
+  const fiches = await preparerAnneeSuivante(db, source.id)
+  showProjectModal.value = false
+  dialogueAnnee.value = { sourceId: source.id, nomSource: source.nom, annee: source.annee, fiches, exporte: false }
+}
+
+const exporterAvantAnneeSuivante = async () => {
+  if (await exporterProjetJSON(dialogueAnnee.value.sourceId)) dialogueAnnee.value.exporte = true
+}
+
+const validerAnneeSuivante = async () => {
+  if (reportEnCours.value) return
+  reportEnCours.value = true
+  try {
+    const { sourceId, annee } = dialogueAnnee.value
+    const nouvelId = Date.now()
+    await creerAnneeSuivante(db, { sourceId, anneeSource: annee, nouvelId })
+    projects.value.push({ id: nouvelId, nom: nomDeReference(annee + 1), annee: annee + 1 })
+    definirReference(projects.value, nouvelId)
+    dialogueAnnee.value = null
+    selectProject(nouvelId)
+  } catch (err) {
+    console.error("Création de l'année suivante :", err)
+    alert("La création de l'année suivante a échoué. Rien n'a été modifié dans l'année source.")
+  } finally {
+    reportEnCours.value = false
+  }
+}
+
+const ouvrirActualisation = async () => {
+  const source = refPrecedente.value
+  const cible = projetActif.value
+  if (!source || !cible) return
+  const ecarts = await preparerActualisation(db, source.id, cible.id)
+  showProjectModal.value = false
+  dialogueSoldes.value = { sourceId: source.id, cibleId: cible.id, nomSource: source.nom, annee: source.annee, ecarts }
+}
+
+const validerActualisation = async (choix) => {
+  if (reportEnCours.value) return
+  reportEnCours.value = true
+  try {
+    const { cibleId, annee } = dialogueSoldes.value
+    await appliquerActualisation(db, choix, { cibleId, anneeSource: annee })
+    dialogueSoldes.value = null
+    appKey.value++
+  } catch (err) {
+    console.error('Actualisation des soldes :', err)
+    alert("L'actualisation des soldes a échoué : rien n'a été modifié.")
+  } finally {
+    reportEnCours.value = false
+  }
+}
 
 const lastSaveText = computed(() => {
   if (currentProjectSaves.value.length === 0) {
@@ -290,8 +475,14 @@ const effectuerSauvegarde = async () => {
     data: dataToSave
   }
 
+  try {
+    localStorage.setItem(`appli_saves_${id}`, JSON.stringify([newSave, ...currentProjectSaves.value]))
+  } catch (err) {
+    console.error('Sauvegarde impossible :', err)
+    alert("⚠️ La sauvegarde a échoué : elle n'a PAS été enregistrée.\n\nL'espace réservé aux sauvegardes sur cet appareil est probablement plein. Supprimez d'anciennes sauvegardes (bouton 👁️), ou faites un export JSON.")
+    return
+  }
   currentProjectSaves.value.unshift(newSave)
-  localStorage.setItem(`appli_saves_${id}`, JSON.stringify(currentProjectSaves.value))
 
   savedFeedbackName.value = saveName
   isSavingBriefly.value = true
@@ -375,7 +566,7 @@ onMounted(async () => {
   if (savedProjects) {
     try {
       const parsed = JSON.parse(savedProjects)
-      projects.value = parsed.map(p => ({ id: Number(p.id), nom: p.nom || p.name || 'Nom du projet' }))
+      projects.value = parsed.map(normaliserProjet)
     } catch (e) {
       projects.value = [{ id: Date.now(), nom: 'Nom du projet' }]
     }
@@ -390,6 +581,8 @@ onMounted(async () => {
   }
 
   loadProjectSaves()
+  await completerAnnees()
+  harmoniserNoms(projects.value)
   await chargerDonneesProjetActif()
 })
 
@@ -402,10 +595,12 @@ watch(projects, (newVal) => {
 watch(() => session.remoteVersion, async () => {
   try {
     const parsed = JSON.parse(localStorage.getItem('appli_projects') || '[]')
-    projects.value = parsed.map(p => ({ id: Number(p.id), nom: p.nom || p.name || 'Nom du projet' }))
+    projects.value = parsed.map(normaliserProjet)
   } catch (e) { /* on garde la liste en mémoire */ }
   if (projects.value.length === 0) projects.value = [{ id: Date.now(), nom: 'Nom du projet' }]
   if (!projects.value.some(p => p.id === activeProjectId.value)) activeProjectId.value = projects.value[0].id
+  await completerAnnees()
+  harmoniserNoms(projects.value)
   appKey.value++
   await chargerDonneesProjetActif()
 })
@@ -454,7 +649,8 @@ const createProject = () => {
   const name = prompt("Nom du nouveau projet :", "Nouveau projet")
   if (name && name.trim()) {
     const newId = Date.now()
-    projects.value.push({ id: newId, nom: name.trim() })
+    const annee = anneeDeduite(name)
+    projects.value.push({ id: newId, nom: name.trim(), annee })
     selectProject(newId)
   }
 }
@@ -462,6 +658,10 @@ const createProject = () => {
 const renameSpecificProject = (id) => {
   const proj = projects.value.find(p => p.id === Number(id))
   if (!proj) return
+  if (estRef(proj.id)) {
+    alert(`La référence ${proj.annee} se nomme obligatoirement « ${nomDeReference(proj.annee)} ».`)
+    return
+  }
   const currentName = proj.nom || "Nom du projet"
   const newName = prompt("Modifier le nom du projet :", currentName)
   if (newName && newName.trim()) {
@@ -475,10 +675,16 @@ const removeSpecificProject = async (id) => {
     alert("Vous devez conserver au moins un projet.")
     return
   }
+  if (estRef(targetId)) {
+    const proj = projects.value.find(p => p.id === targetId)
+    alert(`« ${proj.nom} » est la référence ${proj.annee} : il ne peut pas être supprimé.\n\nDésignez d'abord un autre projet comme référence, ou ouvrez-le et retirez-lui ce statut.`)
+    return
+  }
 
   if (confirm("Attention cette action est irréversible, toutes les données du projet seront supprimées.")) {
     projects.value = projects.value.filter(p => p.id !== targetId)
     localStorage.removeItem(`appli_saves_${targetId}`)
+    localStorage.removeItem(cleExport(targetId))
 
     // Suppression dans IndexedDB
     for (const table of db.tables) {
@@ -509,6 +715,8 @@ const restaurerDonneesEnBase = async (dataMap, targetProjectId) => {
       const oldId = p.id
       const { id, uuid, updatedAt, ...patientData } = p // nouvel identifiant de synchro
       patientData.projectId = targetProjectId
+      // mais on garde de quoi reconnaître le même patient d'une année à l'autre
+      if (cleLignee(p)) patientData.lignee = cleLignee(p)
       const newPatientId = await db.patients.add(patientData)
       if (oldId) {
         patientIdMap[oldId] = newPatientId
@@ -579,7 +787,7 @@ const duplicateProject = async (id) => {
   const dataMap = await extraireDonneesProjet(targetId)
   await restaurerDonneesEnBase(dataMap, newId)
 
-  projects.value.push({ id: newId, nom: nomFinal })
+  projects.value.push({ id: newId, nom: nomFinal, annee: projOriginal.annee }) // jamais référence
   selectProject(newId)
 }
 
@@ -593,6 +801,7 @@ const dupliquerProjet = duplicateProject
 const showImportModal = ref(false)
 const importData = ref(null) // Contenu complet extrait du fichier
 const importProjectName = ref('Projet Importé')
+const importAnnee = ref(null)
 const importOption = ref('full') // 'full' ou 'patients'
 const selectedPatientIds = ref([])
 
@@ -658,9 +867,9 @@ const sauvegarderFichier = async (blob, nomParDefaut, typesFichier) => {
       const writable = await handle.createWritable()
       await writable.write(blob)
       await writable.close()
-      return
+      return true
     } catch (err) {
-      if (err.name === 'AbortError') return
+      if (err.name === 'AbortError') return false
     }
   }
 
@@ -672,17 +881,18 @@ const sauvegarderFichier = async (blob, nomParDefaut, typesFichier) => {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
+  return true
 }
 
-const exporterProjetJSON = async () => {
-  const id = activeProjectId.value
+// Retourne true si le fichier a été produit
+const exporterProjetJSON = async (id = activeProjectId.value) => {
   if (!id) return alert("Aucun projet actif sélectionné.")
 
   const proj = projects.value.find(p => p.id === Number(id))
   const projNameOriginal = proj?.nom || 'Projet'
 
   const projNameExport = demanderOptionRenommage(projNameOriginal, "exporté")
-  if (projNameExport === null) return
+  if (projNameExport === null) return false
 
   const data = await extraireDonneesProjet(id)
 
@@ -690,6 +900,7 @@ const exporterProjetJSON = async () => {
     version: 1,
     id: id,
     nom: projNameExport,
+    annee: proj?.annee,
     exportedAt: new Date().toISOString(),
     data: data
   }
@@ -699,10 +910,15 @@ const exporterProjetJSON = async () => {
 
   const nomFichier = `${projNameExport.replace(/[/\\?%*:|"<>]/g, '_')}_export.json`
 
-  await sauvegarderFichier(blob, nomFichier, [{
+  const fait = await sauvegarderFichier(blob, nomFichier, [{
     description: 'Fichier JSON',
     accept: { 'application/json': ['.json'] }
   }])
+  if (fait) {
+    try { localStorage.setItem(cleExport(id), String(Date.now())) } catch { /* le rappel restera affiché */ }
+    versionExports.value++
+  }
+  return fait
 }
 
 const exporterProjetCSV = async () => {
@@ -720,12 +936,14 @@ const exporterProjetCSV = async () => {
   const csvLines = []
   csvLines.push(`__PROJECT_ID__;${id}`)
   csvLines.push(`__PROJECT_NAME__;${escapeCsvValue(projNameExport)}`)
+  if (proj?.annee) csvLines.push(`__PROJECT_YEAR__;${proj.annee}`)
 
   for (const tableName of Object.keys(data)) {
     csvLines.push(`---TABLE:${tableName}---`)
     const rows = data[tableName]
     if (rows && rows.length > 0) {
-      const keys = Object.keys(rows[0])
+      // toutes les colonnes présentes : certaines fiches seulement ont un solde reporté
+      const keys = [...new Set(rows.flatMap(row => Object.keys(row)))]
       csvLines.push(keys.join(';'))
       rows.forEach(row => {
         csvLines.push(keys.map(k => escapeCsvValue(row[k])).join(';'))
@@ -790,6 +1008,7 @@ const préchaufferImportJSON = async (jsonStr) => {
   }
 
   importProjectName.value = payload.nom || 'Projet Importé'
+  importAnnee.value = Number(payload.annee) || null
   importData.value = dataMap
   importOption.value = 'full'
 
@@ -805,6 +1024,7 @@ const préchaufferImportCSV = async (csvStr) => {
   const lines = cleanCsv.split(/\r?\n/)
 
   let importedName = "Projet Importé"
+  let importedYear = null
   const data = {}
   let currentTable = null
   let tableHeaders = []
@@ -815,6 +1035,11 @@ const préchaufferImportCSV = async (csvStr) => {
 
     if (line.startsWith('__PROJECT_NAME__;')) {
       importedName = line.split(';')[1]?.replace(/^"|"$/g, '') || "Projet Importé"
+      continue
+    }
+
+    if (line.startsWith('__PROJECT_YEAR__;')) {
+      importedYear = Number(line.split(';')[1]) || null
       continue
     }
 
@@ -834,6 +1059,7 @@ const préchaufferImportCSV = async (csvStr) => {
         tableHeaders.forEach((h, idx) => {
           let val = parts[idx] ?? ''
           if (val !== '' && !isNaN(val)) val = Number(val)
+          if (val === '' && ['lignee', 'soldeReporte', 'reportDe'].includes(h)) return
           row[h] = val
         })
         data[currentTable].push(row)
@@ -842,6 +1068,7 @@ const préchaufferImportCSV = async (csvStr) => {
   }
 
   importProjectName.value = importedName
+  importAnnee.value = importedYear
   importData.value = data
   importOption.value = 'full'
 
@@ -882,8 +1109,10 @@ const validerImportation = async () => {
 // Ajoute uniquement une liste de patients dans le projet cible
 const ajouterPatientsAuProjet = async (targetProjectId, patientsList) => {
   for (const p of patientsList) {
-    const { id, uuid, updatedAt, ...patientData } = p
+    // fiches seules, sans leurs séances : un solde reporté n'aurait pas de sens ici
+    const { id, uuid, updatedAt, soldeReporte, reportDe, ...patientData } = p
     patientData.projectId = targetProjectId
+    if (cleLignee(p)) patientData.lignee = cleLignee(p)
     await db.patients.add(patientData)
   }
 }
@@ -895,7 +1124,8 @@ const restaurerProjetImporte = async (nomProjet, dataMap) => {
 
   await restaurerDonneesEnBase(dataMap, newId)
 
-  projects.value.push({ id: newId, nom: nomFinal })
+  const annee = importAnnee.value || anneeDeduite(nomProjet, dataMap.seances || [])
+  projects.value.push({ id: newId, nom: nomFinal, annee }) // jamais référence
   selectProject(newId)
 
   alert(`Le projet « ${nomFinal} » a été importé avec succès avec toutes ses données !`)
@@ -945,7 +1175,7 @@ const gererSwipe = () => {
   <div v-else-if="session.vaultLocal && !session.ready"></div>
   <LockScreen v-else-if="!session.vaultLocal && !isAuthenticated" @authenticated="handleAuthenticated" />
 
-  <div v-else class="app-container" :class="{ 'sidebar-collapsed': sidebarReduite }">
+  <div v-else class="app-container" :class="{ 'sidebar-collapsed': sidebarReduite, 'hors-reference': horsReference }">
     <!-- Navigation latérale -->
     <aside 
       class="sidebar"
@@ -954,7 +1184,7 @@ const gererSwipe = () => {
     >
       <div class="sidebar-header">
         <div v-if="!sidebarReduite" class="sidebar-title-container" @click="openProjectModal" title="Gérer le projet actif">
-          <h2 class="sidebar-title">{{ currentProjectName }}</h2>
+          <h2 class="sidebar-title"><NomProjet :nom="currentProjectName" :reference="actifEstRef" /></h2>
         </div>
 
         <div class="sidebar-actions">
@@ -1008,13 +1238,19 @@ const gererSwipe = () => {
               <span v-if="currentTab !== 'accueil' && sectionActuelle" class="titre-icone" aria-hidden="true">
                 <IconeRubrique :id="sectionActuelle.id" :emoji="sectionActuelle.icone" />
               </span>
-              {{ currentTab === 'accueil' ? currentProjectName : sectionActuelle?.nom }}
+              <NomProjet v-if="currentTab === 'accueil'" :nom="currentProjectName" :reference="actifEstRef" />
+              <template v-else>{{ sectionActuelle?.nom }}</template>
             </span>
           </h1>
+          <div v-if="currentTab === 'accueil' && horsReference" class="alerte-reference">
+            <span class="clignote"><span aria-hidden="true">⚠️</span> Attention ce projet ne fait pas référence</span>
+            <button type="button" class="btn-definir-ref" @click="openProjectModal">Définir référence</button>
+          </div>
           <p v-if="currentTab !== 'accueil'" class="top-bar-sub">{{ sectionActuelle?.description }}</p>
         </div>
-        <div v-if="currentTab !== 'accueil'" class="projet-actif" title="Projet actif">
-          {{ currentProjectName }}
+        <div v-if="currentTab !== 'accueil'" class="projet-actif" :title="horsReference ? 'Attention ce projet ne fait pas référence' : 'Projet actif'">
+          <span v-if="horsReference" role="img" aria-label="Attention : ce projet ne fait pas référence">⚠️</span>
+          <NomProjet :nom="currentProjectName" :reference="actifEstRef" />
         </div>
       </header>
 
@@ -1027,14 +1263,19 @@ const gererSwipe = () => {
           :date-derniere-sauvegarde="lastSaveText"
           :patients="patients" 
           :seances="seances"
-          :key="'accueil-' + activeProjectId + '-' + appKey"
+          :annee="anneeActive"
+          :rappel-annee="rappelAnnee"
+          :rappel-export="rappelExport"
+          :key="'accueil-' + activeProjectId + '-' + anneeActive + '-' + appKey"
           @naviguer="changerTab" 
+          @gerer-projets="openProjectModal"
+          @exporter="exporterProjetJSON()"
         />
         <PatientsView v-if="currentTab === 'patients'" :project-id="activeProjectId" :key="'patients-' + activeProjectId + '-' + appKey" />
-        <RecapPatientsView v-if="currentTab === 'recapPatients'" :project-id="activeProjectId" :key="'recap-' + activeProjectId + '-' + appKey" />
-        <SeancesView v-if="currentTab === 'seances'" :project-id="activeProjectId" :key="'seances-' + activeProjectId + '-' + appKey" />
+        <RecapPatientsView v-if="currentTab === 'recapPatients'" :project-id="activeProjectId" :annee="anneeActive" :key="'recap-' + activeProjectId + '-' + anneeActive + '-' + appKey" />
+        <SeancesView v-if="currentTab === 'seances'" :project-id="activeProjectId" :annee="anneeActive" :key="'seances-' + activeProjectId + '-' + anneeActive + '-' + appKey" />
         <FacturesView v-if="currentTab === 'factures'" :project-id="activeProjectId" :key="'factures-' + activeProjectId + '-' + appKey" />
-        <UrssafView v-if="currentTab === 'urssaf'" :project-id="activeProjectId" :key="'urssaf-' + activeProjectId + '-' + appKey" />
+        <UrssafView v-if="currentTab === 'urssaf'" :project-id="activeProjectId" :annee="anneeActive" :key="'urssaf-' + activeProjectId + '-' + anneeActive + '-' + appKey" />
        </div>
       </section>
     </main>
@@ -1049,17 +1290,31 @@ const gererSwipe = () => {
 
         <div class="current-project-view">
           <div class="project-active-header-box">
-            <span class="project-large-name" :title="currentProjectName">{{ currentProjectName }}</span>
+            <span class="project-large-name" :title="currentProjectName"><NomProjet :nom="currentProjectName" :reference="actifEstRef" /></span>
             <div class="project-actions-group">
-              <button @click="renameSpecificProject(activeProjectId)" class="action-ico" title="Renommer">✏️</button>
+              <button v-if="!actifEstRef" @click="renameSpecificProject(activeProjectId)" class="action-ico" title="Renommer">✏️</button>
             </div>
+          </div>
+
+          <div class="ligne-reference">
+            <button type="button" class="lien-annee" title="Changer l'année du projet" @click="modifierAnnee">
+              Ce projet appartient à {{ anneeActive }}
+            </button>
+            <span v-if="actifEstRef" class="groupe-statut">
+              <strong class="statut-reference">✅ Référence {{ anneeActive }}</strong>
+              <span class="separateur-discret" aria-hidden="true">/</span>
+              <button type="button" class="lien-discret" @click="retirerStatutReference">Retirer</button>
+            </span>
+            <button v-else type="button" class="btn-primary btn-ajuste" @click="definirCommeReference">
+              Définir comme référence {{ anneeActive }}
+            </button>
           </div>
 
           <div class="project-saves-actions">
             <button 
               v-if="!isSavingBriefly" 
               @click="effectuerSauvegarde" 
-              class="btn-secondary-action"
+              class="btn-secondary-action btn-ajuste"
             >
               💾 Effectuer une sauvegarde
             </button>
@@ -1070,28 +1325,108 @@ const gererSwipe = () => {
 
             <button @click="openSavesModal" class="btn-secondary-action icon-only" title="Voir les sauvegardes">👁️</button>
           </div>
+          <p class="note-discrete">
+            Une sauvegarde est un point de retour pour ce projet, gardé sur cet appareil. Elle ne remplace pas
+            un export JSON (fichier à conserver ailleurs), ni un archivage complet du projet (qui reste d'année en année).
+          </p>
 
-          <button @click="createProject" class="btn-primary new-project-btn" style="margin-top: 10px;">+ Nouveau Projet</button>
+          <div class="rangee-references">
+            <div class="bloc-references">
+              <span class="titre-bloc">Projets de référence</span>
+              <div
+                v-for="r in listeReferences"
+                :key="r.annee"
+                :class="['ligne-annee-ref', { 'en-cours': r.annee === anneeDuJour, vide: !r.projet, charge: r.projet?.id === activeProjectId }]"
+              >
+                <!-- flèche bleue : le projet chargé (la place est réservée pour aligner les années) -->
+                <span class="fleche-charge">
+                  <span v-if="r.projet?.id === activeProjectId" role="img" aria-label="Projet chargé">▶</span>
+                </span>
+                <span class="annee-ref">{{ r.annee }}</span>
+                <BulleSurvol
+                  v-if="r.projet"
+                  class="zone-ref"
+                  :message="bulleOrigine(r.projet)"
+                >
+                  <button type="button" class="nom-ref" @click="selectProject(r.projet.id)">
+                    <NomProjet :nom="r.projet.nom" :reference="true" />
+                  </button>
+                </BulleSurvol>
+                <span v-else class="nom-ref">aucune référence désignée</span>
+                <span v-if="r.annee === anneeDuJour" class="etiquette">année en cours</span>
+                <span v-if="r.projet?.archive" class="etiquette">archivé</span>
+              </div>
+            </div>
 
-          <button @click="showProjectListDropdown = !showProjectListDropdown" class="btn-list-projects">
-            📋 Liste des projets {{ showProjectListDropdown ? '▲' : '▼' }}
+            <button
+              type="button"
+              class="btn-secondary-action btn-annee-suivante"
+              :disabled="!actifEstRef || !!refSuivante"
+              @click="ouvrirAnneeSuivante"
+            >
+              <span :class="{ clignote: actifEstRef && !refSuivante && anneeSuivanteUrgente() }">
+                Créer l'année suivante ({{ anneeActive + 1 }})
+              </span>
+            </button>
+          </div>
+          <p v-if="refSuivante" class="note-discrete">
+            {{ anneeActive + 1 }} existe déjà : ouvrez « {{ refSuivante.nom }} » pour actualiser ses soldes.
+          </p>
+          <p v-else-if="!actifEstRef" class="note-discrete">
+            « Créer l'année suivante » est disponible depuis la référence {{ anneeActive }}.
+          </p>
+          <button v-if="refPrecedente" type="button" class="btn-secondary-action btn-ajuste centre" @click="ouvrirActualisation">
+            ↻ Actualiser les soldes depuis {{ anneeActive - 1 }}
           </button>
 
-          <div v-if="showProjectListDropdown" class="projects-full-list">
-            <div 
-              v-for="proj in projetsFormatted" 
-              :key="proj.id" 
-              :class="['project-list-item', { active: proj.id === activeProjectId }]"
-            >
-              <div class="project-item-name" @click="selectProject(proj.id)">
-                <span>{{ proj.nom }}</span>
-                <span v-if="proj.id === activeProjectId" class="active-tag-small">(Actif)</span>
-              </div>
-              <div class="project-item-actions">
-                <button @click="renameSpecificProject(proj.id)" class="action-ico" title="Renommer">✏️</button>
-                <button @click="duplicateProject(proj.id)" class="action-ico" title="Dupliquer">📋</button>
-                <button v-if="projects.length > 1" @click="removeSpecificProject(proj.id)" class="action-ico trash" title="Supprimer">🗑️</button>
-              </div>
+          <div class="bloc-projets">
+            <button type="button" @click="createProject" class="btn-primary btn-ajuste">+ Nouveau Projet</button>
+
+            <div v-for="groupe in groupesProjets" :key="groupe.id" class="groupe-projets">
+              <button type="button" class="titre-groupe" :aria-expanded="groupe.ouvert" @click="basculerGroupe(groupe.id)">
+                {{ groupe.titre }} {{ groupe.ouvert ? '▲' : '▼' }}
+              </button>
+
+              <template v-if="groupe.ouvert">
+                <p v-if="!groupe.liste.length" class="note-discrete liste-vide">
+                  {{ groupe.id === 'archives' ? 'Aucun projet archivé.' : 'Tous les projets sont archivés.' }}
+                </p>
+                <ul v-else class="liste-puces">
+                  <li
+                    v-for="proj in groupe.liste"
+                    :key="proj.id"
+                    :class="['project-list-item', { active: proj.id === activeProjectId, reference: estRef(proj.id) }]"
+                  >
+                    <span class="puce" aria-hidden="true">•</span>
+                    <BulleSurvol class="zone-item" :message="estRef(proj.id) ? bulleOrigine(proj) : ''">
+                      <div class="project-item-name" @click="selectProject(proj.id)">
+                        <NomProjet
+                          :nom="proj.nom"
+                          :reference="estRef(proj.id)"
+                          :mention="proj.archive ? mentionArchivee(proj) : 'ref'"
+                        />
+                        <span class="annee-item">{{ proj.annee }}</span>
+                        <span v-if="proj.id === activeProjectId" class="active-tag-small">(Actif)</span>
+                      </div>
+                    </BulleSurvol>
+                    <div class="project-item-actions">
+                      <button
+                        @click="renameSpecificProject(proj.id)"
+                        :class="['action-ico', { protege: estRef(proj.id) }]"
+                        :title="estRef(proj.id) ? 'Référence : nom imposé' : 'Renommer'"
+                      >✏️</button>
+                      <button @click="duplicateProject(proj.id)" class="action-ico" title="Dupliquer">📋</button>
+                      <button @click="basculerArchive(proj.id)" class="action-ico" :title="proj.archive ? 'Désarchiver' : 'Archiver'">{{ proj.archive ? '📤' : '🗄️' }}</button>
+                      <button
+                        v-if="projects.length > 1"
+                        @click="removeSpecificProject(proj.id)"
+                        :class="['action-ico', 'trash', { protege: estRef(proj.id) }]"
+                        :title="estRef(proj.id) ? 'Référence : suppression protégée' : 'Supprimer'"
+                      >{{ estRef(proj.id) ? '🔒' : '🗑️' }}</button>
+                    </div>
+                  </li>
+                </ul>
+              </template>
             </div>
           </div>
 
@@ -1100,7 +1435,7 @@ const gererSwipe = () => {
 
           <div class="export-import-section">
             <label style="font-weight: 600; display: block; margin-bottom: 8px;">
-              💾 Sauvegarde & Transfert de projet
+              📦 Export & import (fichiers)
             </label>
 
             <!-- Input invisible pour sélectionner le fichier -->
@@ -1126,7 +1461,7 @@ const gererSwipe = () => {
 
               <button 
                 type="button" 
-                @click.prevent="exporterProjetJSON" 
+                @click.prevent="exporterProjetJSON()" 
                 class="btn-secondary-action" 
                 title="Exporter en fichier JSON complet"
               >
@@ -1147,6 +1482,27 @@ const gererSwipe = () => {
         </div>
       </div>
     </div>
+
+    <DialogueAnneeSuivante
+      v-if="dialogueAnnee"
+      :nom-source="dialogueAnnee.nomSource"
+      :annee="dialogueAnnee.annee"
+      :fiches="dialogueAnnee.fiches"
+      :exporte="dialogueAnnee.exporte"
+      :en-cours="reportEnCours"
+      @exporter="exporterAvantAnneeSuivante"
+      @creer="validerAnneeSuivante"
+      @fermer="dialogueAnnee = null"
+    />
+    <DialogueSoldes
+      v-if="dialogueSoldes"
+      :nom-source="dialogueSoldes.nomSource"
+      :annee="dialogueSoldes.annee"
+      :ecarts="dialogueSoldes.ecarts"
+      :en-cours="reportEnCours"
+      @appliquer="validerActualisation"
+      @fermer="dialogueSoldes = null"
+    />
 
     <!-- MODALE SUR MESURE : OPTION D'IMPORTATION -->
     <div v-if="showImportModal" class="modal-backdrop" style="z-index: 120;" @mousedown.self="fermerModalImport">
@@ -1751,6 +2107,9 @@ html, body, #app {
 }
 
 .projet-actif {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   position: absolute;
   top: 10px;
   right: 16px;
@@ -1973,59 +2332,9 @@ html, body, #app {
   font-size: 16px;
 }
 
-.btn-list-projects {
-  width: 100%;
-  padding: 12px;
-  background-color: var(--c-hover);
-  border: 1px solid var(--c-border-strong);
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--c-text-2);
-  cursor: pointer;
-  transition: background 0.15s;
-  text-align: left;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.btn-list-projects:hover {
-  background-color: var(--c-track);
-}
-
-/* Liste déroulante des projets */
-.projects-full-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
-  background: var(--c-page);
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid var(--c-border);
-}
-
-.project-list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  background: var(--c-surface);
-  transition: all 0.15s;
-}
-
-.project-list-item:hover { background: var(--c-hover); }
-.project-list-item.active {
-  background: var(--c-tint-blue);
-  border-color: var(--c-bd-blue);
-}
-
 .project-item-name {
   flex: 1;
+  min-width: 0;
   font-weight: 600;
   color: var(--c-text);
   cursor: pointer;
@@ -2293,5 +2602,387 @@ html, body, #app {
 
 .btn-primary:hover { 
   background-color: #1d4ed8; 
+}
+
+/* ==========================================
+   Projet qui n'est pas une référence : barre latérale grise et message,
+   qui clignotent très légèrement (100 % → 70 %, cycle de 1500 ms)
+   ========================================== */
+@keyframes clignotement-doux {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.app-container.hors-reference .sidebar {
+  /* gris soutenu, avec des textes secondaires assombris pour rester lisibles */
+  --c-surface: #b8bec8;
+  --c-border: #98a1ae;
+  --c-hover: #aab1bd;
+  --c-page: #d3d7de;
+  --c-muted: #333d4c;
+  --c-tint-blue: #d9e3f3;
+  background-color: var(--c-surface);
+  animation: clignotement-doux 1500ms ease-in-out infinite;
+}
+
+:root[data-theme='dark'] .app-container.hors-reference .sidebar {
+  --c-surface: #565d68;
+  --c-border: #737b87;
+  --c-hover: #666e7a;
+  --c-page: #444a54;
+  --c-muted: #e2e8f0;
+  --c-tint-blue: #34476b;
+}
+
+.alerte-reference {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.alerte-reference .clignote {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-danger);
+  animation: clignotement-doux 1500ms ease-in-out infinite;
+}
+
+.btn-definir-ref {
+  padding: 6px 14px;
+  border: 1px solid var(--c-danger);
+  border-radius: 8px;
+  background: var(--c-tint-red);
+  color: var(--c-danger);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-title {
+  display: flex;
+  min-width: 0;
+}
+
+/* ---------- Fenêtre des projets : année, références ---------- */
+/* La fenêtre défile : ses éléments gardent leur hauteur au lieu de s'écraser */
+.current-project-view > * {
+  flex-shrink: 0;
+}
+
+.ligne-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Boutons à la taille de leur texte */
+.current-project-view .btn-ajuste {
+  flex: none;
+  align-self: flex-start;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.current-project-view .btn-ajuste.centre {
+  align-self: center;
+}
+
+.lien-annee,
+.lien-discret {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.lien-discret {
+  font-weight: 500;
+  color: var(--c-muted);
+}
+
+.groupe-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.separateur-discret {
+  color: var(--c-faint);
+}
+
+.statut-reference {
+  color: var(--c-success);
+  font-size: 14px;
+}
+
+.project-saves-actions {
+  justify-content: center;
+}
+
+.project-saves-actions .save-feedback-box {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.project-saves-actions .btn-secondary-action.icon-only {
+  width: 36px;
+  padding: 5px;
+}
+
+.note-discrete {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+
+/* Références à gauche, « Créer l'année suivante » à droite */
+.rangee-references {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.bloc-references {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 2px solid var(--c-success);
+  background: var(--c-tint-green);
+  border-radius: 8px;
+  padding: 10px 8px;
+}
+
+.rangee-references .btn-annee-suivante {
+  flex: 0 1 130px;
+  margin: 0 auto;
+  align-self: center;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--c-danger);
+}
+
+.btn-annee-suivante .clignote {
+  display: inline-block;
+  animation: clignotement-doux 1500ms ease-in-out infinite;
+}
+
+.titre-bloc {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-tx-green);
+}
+
+.ligne-annee-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+
+.ligne-annee-ref.en-cours {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text-strong);
+}
+
+.ligne-annee-ref.vide .nom-ref {
+  font-style: italic;
+  color: var(--c-muted);
+}
+
+.annee-ref {
+  font-variant-numeric: tabular-nums;
+}
+
+.zone-ref,
+.nom-ref {
+  flex: 1 1 auto; /* à la largeur du nom ; s'il manque de place, les étiquettes passent à la ligne */
+  min-width: 0;
+}
+
+.ligne-annee-ref.charge {
+  background: var(--c-tint-blue-2);
+  border-radius: 6px;
+}
+
+.fleche-charge {
+  flex: none;
+  width: 12px;
+  margin-right: -3px;
+  font-size: 10px;
+  color: var(--c-link);
+}
+
+.nom-ref {
+  display: flex;
+  background: none;
+  border: none;
+  padding: 3px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+button.nom-ref {
+  cursor: pointer;
+}
+
+.etiquette {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-muted);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  padding: 0 7px;
+}
+
+.btn-secondary-action:disabled,
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Un seul encadré : nouveau projet, liste et archives (projets en puces) */
+.bloc-projets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-page);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.titre-groupe {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.liste-puces {
+  list-style: none;
+  padding-left: 18px; /* léger retrait sous le titre */
+}
+
+.liste-vide {
+  padding-left: 18px;
+}
+
+.project-list-item {
+  display: flex;
+  flex-wrap: wrap; /* écran étroit : les icônes passent sous le nom */
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+
+.project-list-item:hover { background: var(--c-hover); }
+.project-list-item.active { background: var(--c-tint-blue); }
+
+.project-list-item .zone-item {
+  flex: 1 1 170px;
+  min-width: 0;
+  text-align: left;
+}
+
+.puce {
+  color: var(--c-muted);
+  font-size: 16px;
+}
+
+/* Les projets de référence en vert */
+.project-list-item.reference .puce,
+.project-list-item.reference .project-item-name {
+  color: var(--c-success);
+}
+
+.annee-item {
+  font-size: 11px;
+  color: var(--c-muted);
+}
+
+.action-ico.protege {
+  opacity: 0.6;
+}
+
+/* ---------- Dialogues « année suivante » et « actualiser les soldes » ---------- */
+.dialogue-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.dialogue-corps > * {
+  flex-shrink: 0;
+}
+
+.dialogue-encart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--c-bd-yellow);
+  background: var(--c-tint-yellow);
+  color: var(--c-tx-yellow);
+  border-radius: 8px;
+}
+
+.dialogue-ok {
+  color: var(--c-success);
+  font-weight: 600;
+}
+
+.dialogue-liste {
+  padding-left: 20px;
+}
+
+.dialogue-note {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+.dialogue-ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--c-border-soft);
+}
+
+.dialogue-nom {
+  flex: 1;
+  font-weight: 600;
 }
 </style>
