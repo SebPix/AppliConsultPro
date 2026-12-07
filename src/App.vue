@@ -13,6 +13,7 @@ import RecapPatientsView from './components/RecapPatientsView.vue'
 import SeancesView from './components/SeancesView.vue'
 import FacturesView from './components/FacturesView.vue'
 import UrssafView from './components/UrssafView.vue'
+import IconeRubrique from './components/IconeRubrique.vue'
 
 // ==========================================
 // 1. ÉTAT D'AUTHENTIFICATION ET SÉCURITÉ
@@ -131,13 +132,14 @@ const sidebarReduite = ref(false)
 const appKey = ref(0)
 const fileInputRef = ref(null)
 
+// Icônes identiques à celles des cartes de la page d'accueil ; fonds et cerclages dans IconeRubrique.vue
 const sections = [
-  { id: 'accueil', nom: 'Accueil', couleur: 'var(--c-dot-accueil)', description: "Vue d'ensemble et accès rapide" },
-  { id: 'patients', nom: 'Patients', couleur: '#1fcfc6', description: 'Gestion du répertoire patientèle' },
-  { id: 'recapPatients', nom: 'Récap Patients', couleur: '#1f91cf', description: 'Synthèse et statistiques par patient' },
-  { id: 'seances', nom: 'Séances', couleur: '#f2cc0f', description: 'Journal des rendez-vous et règlements' },
-  { id: 'factures', nom: 'Factures', couleur: '#f27d0f', description: 'Moteur de facturation' },
-  { id: 'urssaf', nom: 'URSSAF', couleur: '#34f20f', description: 'Calcul des cotisations par trimestre' }
+  { id: 'accueil', nom: 'Accueil', icone: '🏠', description: "Vue d'ensemble et accès rapide" },
+  { id: 'patients', nom: 'Patients', icone: '👥', description: 'Gestion du répertoire patientèle' },
+  { id: 'recapPatients', nom: 'Récap Patients', icone: '📊', description: 'Synthèse et statistiques par patient' },
+  { id: 'seances', nom: 'Séances', icone: '📅', description: 'Journal des rendez-vous et règlements' },
+  { id: 'factures', nom: 'Factures', icone: '📄', description: 'Moteur de facturation' },
+  { id: 'urssaf', nom: 'URSSAF', icone: '📈', description: 'Calcul des cotisations par trimestre' }
 ]
 
 const sectionActuelle = computed(() => {
@@ -307,6 +309,8 @@ const rechargerSave = async (save) => {
 
     // Supprimer les entités actuelles du projet dans IndexedDB
     for (const table of db.tables) {
+      // Sauvegarde antérieure aux déclarations URSSAF : on garde celles saisies depuis
+      if (table.name === 'declarations' && !Array.isArray(save.data?.declarations)) continue
       const all = await table.toArray()
       const idsToDelete = all.filter(item => String(item.projectId) === String(targetId)).map(item => item.id)
       if (idsToDelete.length > 0) {
@@ -533,6 +537,15 @@ const restaurerDonneesEnBase = async (dataMap, targetProjectId) => {
         factureData.patientId = patientIdMap[factureData.patientId]
       }
       await db.factures.add(factureData)
+    }
+  }
+
+  // 4. Ré-insérer les déclarations URSSAF et les taux (si existants)
+  if (Array.isArray(dataMap.declarations)) {
+    for (const d of dataMap.declarations) {
+      const { id, uuid, updatedAt, ...declarationData } = d
+      declarationData.projectId = targetProjectId
+      await db.declarations.add(declarationData)
     }
   }
 }
@@ -964,7 +977,9 @@ const gererSwipe = () => {
           @click="changerTab(section.id)"
           :title="section.nom"
         >
-          <span class="nav-icon-dot" :style="{ backgroundColor: section.couleur }"></span>
+          <span class="nav-icon" aria-hidden="true">
+            <IconeRubrique :id="section.id" :emoji="section.icone" />
+          </span>
           <div v-if="!sidebarReduite" class="nav-btn-text">
             <span class="nav-label">{{ section.nom }}</span>
             <span class="nav-desc">{{ section.description }}</span>
@@ -972,13 +987,15 @@ const gererSwipe = () => {
         </button>
       </nav>
 
-      <div class="sidebar-empty-space" @click="sidebarReduite = !sidebarReduite" title="Réduire/Agrandir le menu"></div>
+      <div class="sidebar-empty-space" @click="sidebarReduite = !sidebarReduite" title="Réduire/Agrandir le menu">
+        <span class="nom-appli"><span>AppliConsultPro.{{ versionApp }}</span></span>
+      </div>
     </aside>
 
     <!-- Zone de travail principale -->
     <main class="main-content">
       <header class="top-bar">
-        <div class="top-bar-left">
+        <div class="top-bar-left" :class="{ 'avec-icone': currentTab !== 'accueil' }">
           <h1 
             :style="{ 
               color: currentTab === 'accueil' ? 'var(--c-brand)' : 'var(--c-text-strong)',
@@ -987,9 +1004,17 @@ const gererSwipe = () => {
             @click="currentTab === 'accueil' ? openProjectModal() : null"
             :title="currentTab === 'accueil' ? 'Gérer le projet actif' : ''"
           >
-            {{ currentTab === 'accueil' ? currentProjectName : sectionActuelle?.nom }}
+            <span class="titre-texte">
+              <span v-if="currentTab !== 'accueil' && sectionActuelle" class="titre-icone" aria-hidden="true">
+                <IconeRubrique :id="sectionActuelle.id" :emoji="sectionActuelle.icone" />
+              </span>
+              {{ currentTab === 'accueil' ? currentProjectName : sectionActuelle?.nom }}
+            </span>
           </h1>
           <p v-if="currentTab !== 'accueil'" class="top-bar-sub">{{ sectionActuelle?.description }}</p>
+        </div>
+        <div v-if="currentTab !== 'accueil'" class="projet-actif" title="Projet actif">
+          {{ currentProjectName }}
         </div>
       </header>
 
@@ -1546,23 +1571,63 @@ html, body, #app {
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  padding: 12px 8px;
+  padding: 12px 8px 4px;
   gap: 6px;
   overflow-y: auto;
-  flex: 1;
+  /* hauteur des boutons seulement (défile si l'écran est trop bas) : toute la place restante,
+     juste sous le dernier icône, sert à déployer / réduire la barre */
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .sidebar-empty-space {
   flex: 1;
   min-height: 40px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+/* Nom et version, à la verticale (de bas en haut), comme creusés dans la barre.
+   La boîte fait la largeur de la barre réduite : le texte ne bouge pas quand elle se déploie.
+   Effet « creux » : les lettres sont découpées dans un fond gris (le creux), puis un reflet clair
+   décalé vers le bas recouvre leur partie basse ; il reste un liseré sombre en haut, comme une ombre
+   intérieure. Le texte étant tourné de 180°, le décalage négatif va vers le BAS à l'écran. */
+.nom-appli {
+  width: 75px; /* 76 px moins la bordure */
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 500ms ease; /* fondu à l'ouverture / fermeture de la barre */
+}
+
+.nom-appli > span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: transparent;
+  background-color: var(--c-creux);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: -0.7px -1px 0.5px var(--c-creux-reflet);
+}
+
+/* Visible uniquement quand la barre est réduite */
+.app-container:not(.sidebar-collapsed) .nom-appli {
+  opacity: 0;
 }
 
 .nav-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 10px 8px;
   border: none;
   background: transparent;
   border-radius: 10px;
@@ -1581,10 +1646,16 @@ html, body, #app {
 .nav-btn:hover { background-color: var(--c-hover); }
 .nav-btn.active { background-color: var(--c-tint-blue); }
 
-.nav-icon-dot {
-  width: 12px;
-  height: 12px;
+/* 30 px : tient dans la barre réduite (76 px) comme déployée, sans l'élargir */
+.nav-icon {
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -1642,6 +1713,43 @@ html, body, #app {
 .top-bar-left h1 {
   font-size: 50px;
   font-weight: 800;
+}
+
+/* Pages hors accueil : l'icône est accrochée à gauche du texte du titre, sans le déplacer.
+   Le titre et le sous-texte restent centrés l'un sous l'autre. */
+.top-bar-left.avec-icone h1 {
+  margin: 0;          /* annule les grandes marges par défaut des titres */
+  line-height: 52px;
+}
+
+.titre-texte {
+  position: relative;
+  display: inline-block;
+}
+
+.titre-icone {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;  /* hauteur des lettres du titre */
+  height: 44px;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+}
+
+/* Projet actif, en petit dans le coin haut droit */
+.projet-actif {
+  align-self: flex-start;
+  margin: -10px -14px 0 16px;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
 }
 
 .top-bar-sub {

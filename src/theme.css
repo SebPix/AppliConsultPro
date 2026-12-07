@@ -62,11 +62,13 @@
   --c-link-2: #1d4ed8;
   --c-danger: #dc2626;
   --c-danger-2: #ef4444;
+  --c-creux: #a9b3c1; /* inscription « en creux » de la barre latérale */
+  --c-creux-reflet: rgba(255, 255, 255, 0.72);
+  --c-navy: #1e3a8a; /* bleu foncé (charges URSSAF) */
   --c-success: #16a34a;
   --c-success-2: #15803d;
   --c-brand: #8f1818;
   --c-sky-text: #0369a1;
-  --c-dot-accueil: #000000; /* point de la rubrique Accueil */
 }
 
 @media screen {
@@ -118,11 +120,13 @@
     --c-link-2: #93c5fd;
     --c-danger: #f87171;
     --c-danger-2: #f87171;
+    --c-creux: #070b14;
+    --c-creux-reflet: rgba(255, 255, 255, 0.12);
+    --c-navy: #93c5fd;
     --c-success: #4ade80;
     --c-success-2: #86efac;
     --c-brand: #fca5a5;
     --c-sky-text: #7dd3fc;
-    --c-dot-accueil: #e2e8f0;
 
     /* variables héritées du modèle Vue (style.css), utilisées par certains titres */
     --text: #94a3b8;

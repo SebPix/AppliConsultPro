@@ -62,6 +62,7 @@ const makeDevice = async (cloud, dataKey) => {
       makeTableAdapter(db, 'patients', { order: 1 }),
       makeTableAdapter(db, 'seances', { order: 2, refsPatient: true }),
       makeTableAdapter(db, 'factures', { order: 2, refsPatient: true }),
+      makeTableAdapter(db, 'declarations', { order: 2 }),
       makeSettingsAdapter(storage)
     ],
     transport: cloud.transportFor(),
@@ -314,4 +315,25 @@ test('migration : une base existante (v2) reçoit uuid + updatedAt sans perdre d
   assert.ok(patients[0].updatedAt > 0)
   assert.equal(seances[0].patientId, pid)
   assert.match(seances[0].uuid, /^[0-9a-f-]{36}$/)
+})
+
+test('sync : déclaration URSSAF créée, modifiée puis supprimée de A vers B', async () => {
+  const cloud = makeCloud()
+  const key = await generateDataKey()
+  const A = await makeDevice(cloud, key)
+  const B = await makeDevice(cloud, key)
+
+  const id = await A.db.declarations.add({ projectId: 1, annee: 2026, trimestre: 1, montant: 1200, date: '2026-04-10' })
+  await settle(A, B)
+  assert.equal((await B.db.declarations.toArray())[0]?.montant, 1200)
+
+  await new Promise(r => setTimeout(r, 5))
+  await A.db.declarations.update(id, { paye: true })
+  await settle(A, B)
+  assert.equal((await B.db.declarations.toArray())[0].paye, true)
+
+  await A.db.declarations.delete(id)
+  await settle(A, B)
+  assert.equal(await B.db.declarations.count(), 0)
+  A.engine.stop(); B.engine.stop()
 })

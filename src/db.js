@@ -30,6 +30,12 @@ export const createDb = (name = 'AppliDodoDB') => {
         }
     })
 
+    // v4 : déclarations URSSAF et taux appliqués (par projet et par année ;
+    // trimestre 1 à 4 = déclaration, trimestre 0 = taux)
+    db.version(4).stores({
+        declarations: '++id, projectId, uuid'
+    })
+
     // ------------------------------------------------------------
     // Crochets de synchronisation
     // - création : on pose uuid + updatedAt, sauf si l'appelant fournit déjà un uuid
@@ -41,7 +47,7 @@ export const createDb = (name = 'AppliDodoDB') => {
     db.onLocalChange = (fn) => { changeListener = fn }
     const prevenir = () => { try { changeListener && changeListener() } catch (e) { /* jamais bloquant */ } }
 
-    for (const table of [db.patients, db.seances, db.factures]) {
+    for (const table of [db.patients, db.seances, db.factures, db.declarations]) {
         table.hook('creating', (primKey, obj) => {
             if (!obj.uuid) {
                 obj.uuid = nouvelUuid()

@@ -58,6 +58,7 @@ const ensureEngine = async () => {
       makeTableAdapter(db, 'patients', { order: 1 }),
       makeTableAdapter(db, 'seances', { order: 2, refsPatient: true }),
       makeTableAdapter(db, 'factures', { order: 2, refsPatient: true }),
+      makeTableAdapter(db, 'declarations', { order: 2 }),
       makeSettingsAdapter(localStorage)
     ],
     transport,

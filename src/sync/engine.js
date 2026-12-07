@@ -11,7 +11,7 @@ import { decryptJson, encryptJson } from './crypto.js'
 import { MissingRef } from './adapters.js'
 
 const BATCH_SIZE = 200
-const TABLE_KINDS = ['patients', 'seances', 'factures']
+const TABLE_KINDS = ['patients', 'seances', 'factures', 'declarations']
 const WIPE_THRESHOLD = 20
 const FULL_SCAN_EVERY_MS = 10 * 60 * 1000
 

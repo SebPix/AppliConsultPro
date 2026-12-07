@@ -18,8 +18,8 @@
         @click="$emit('naviguer', section.id)"
       >
         <div class="card-header">
-          <div class="icon-circle" :style="{ backgroundColor: section.couleur + '20', color: section.couleur }">
-            <span class="icon-symbol">{{ section.icone }}</span>
+          <div class="icon-circle" :style="{ color: section.couleur }">
+            <IconeRubrique :id="section.id" :emoji="section.icone" />
           </div>
           <span class="chevron">›</span>
         </div>
@@ -114,6 +114,7 @@
 <script setup>
 import { computed } from 'vue'
 import CompteurFileActive from './CompteurFileActive.vue'
+import IconeRubrique from './IconeRubrique.vue'
 import { nombreFileActive } from '../listePatients.js'
 
 const props = defineProps({

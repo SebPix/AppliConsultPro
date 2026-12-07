@@ -154,40 +154,9 @@ def dans_un_depot_git(dossier):
     return False
 
 
-# ----------------------------------------------------------------------
-def main():
-    ap = argparse.ArgumentParser(description="Excel (feuille Patients) -> JSON importable dans AppliConsultPro")
-    ap.add_argument("classeur", help="chemin du fichier .xlsx")
-    ap.add_argument("-o", "--sortie", help="fichier JSON à créer (défaut : à côté du classeur)")
-    ap.add_argument("--nom-projet", default="Patients 2026", help="nom du projet dans l'appli")
-    ap.add_argument("--ordre-ambigu", choices=["nom-prenom", "prenom-nom"], default="nom-prenom",
-                    help="ordre supposé quand la casse ne permet pas de distinguer nom et prénom")
-    ap.add_argument("--apercu", action="store_true", help="vérifie seulement les colonnes, n'écrit rien")
-    ap.add_argument("--force", action="store_true", help="autorise une sortie dans un dossier git (déconseillé)")
-    args = ap.parse_args()
-
-    chemin = Path(args.classeur).expanduser()
-    if not chemin.is_file():
-        sys.exit(f"Fichier introuvable : {chemin}")
-
-    sortie = Path(args.sortie).expanduser() if args.sortie else chemin.with_name("patients_2026_import.json")
-    if not args.apercu and dans_un_depot_git(sortie.parent) and not args.force:
-        sys.exit("Refusé : le dossier de sortie est suivi par git (risque de publier des données de patients).\n"
-                 "Choisissez un autre dossier avec -o.")
-
-    wb = openpyxl.load_workbook(chemin, data_only=True)
-    if FEUILLE not in wb.sheetnames:
-        sys.exit(f"Feuille « {FEUILLE} » introuvable. Feuilles présentes : {', '.join(wb.sheetnames)}")
-    ws = wb[FEUILLE]
-
-    print(f"Feuille « {FEUILLE} » ouverte. Vérification des colonnes (ligne {LIGNE_ENTETE}) :")
-    for cle, col in COLONNES.items():
-        entete = texte(ws[f"{col}{LIGNE_ENTETE}"].value)
-        print(f"  {col}{LIGNE_ENTETE:<2} ({cle:<11}) -> « {entete} »")
-    if args.apercu:
-        print("\nAperçu terminé : aucun fichier écrit.")
-        return
-
+def convertir_patients(ws, ordre_ambigu="nom-prenom"):
+    """Convertit la feuille Patients. Retourne (patients, anomalies, lignes_vides).
+    Réutilisée par convertir_seances.py : les identifiants (1, 2, 3…) restent ainsi identiques."""
     patients, anomalies = [], {}
     vides = 0
 
@@ -203,7 +172,7 @@ def main():
             vides += 1
             continue
 
-        nom, prenom, d = separer_nom_prenom(brut_nom, args.ordre_ambigu)
+        nom, prenom, d = separer_nom_prenom(brut_nom, ordre_ambigu)
         if d:
             signaler(ligne, d)
 
@@ -258,6 +227,44 @@ def main():
         if avance:
             fiche["avanceSurPaiement"] = avance
         patients.append(fiche)
+    return patients, anomalies, vides
+
+
+# ----------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser(description="Excel (feuille Patients) -> JSON importable dans AppliConsultPro")
+    ap.add_argument("classeur", help="chemin du fichier .xlsx")
+    ap.add_argument("-o", "--sortie", help="fichier JSON à créer (défaut : à côté du classeur)")
+    ap.add_argument("--nom-projet", default="Patients 2026", help="nom du projet dans l'appli")
+    ap.add_argument("--ordre-ambigu", choices=["nom-prenom", "prenom-nom"], default="nom-prenom",
+                    help="ordre supposé quand la casse ne permet pas de distinguer nom et prénom")
+    ap.add_argument("--apercu", action="store_true", help="vérifie seulement les colonnes, n'écrit rien")
+    ap.add_argument("--force", action="store_true", help="autorise une sortie dans un dossier git (déconseillé)")
+    args = ap.parse_args()
+
+    chemin = Path(args.classeur).expanduser()
+    if not chemin.is_file():
+        sys.exit(f"Fichier introuvable : {chemin}")
+
+    sortie = Path(args.sortie).expanduser() if args.sortie else chemin.with_name("patients_2026_import.json")
+    if not args.apercu and dans_un_depot_git(sortie.parent) and not args.force:
+        sys.exit("Refusé : le dossier de sortie est suivi par git (risque de publier des données de patients).\n"
+                 "Choisissez un autre dossier avec -o.")
+
+    wb = openpyxl.load_workbook(chemin, data_only=True)
+    if FEUILLE not in wb.sheetnames:
+        sys.exit(f"Feuille « {FEUILLE} » introuvable. Feuilles présentes : {', '.join(wb.sheetnames)}")
+    ws = wb[FEUILLE]
+
+    print(f"Feuille « {FEUILLE} » ouverte. Vérification des colonnes (ligne {LIGNE_ENTETE}) :")
+    for cle, col in COLONNES.items():
+        entete = texte(ws[f"{col}{LIGNE_ENTETE}"].value)
+        print(f"  {col}{LIGNE_ENTETE:<2} ({cle:<11}) -> « {entete} »")
+    if args.apercu:
+        print("\nAperçu terminé : aucun fichier écrit.")
+        return
+
+    patients, anomalies, vides = convertir_patients(ws, args.ordre_ambigu)
 
     charge = {
         "version": 1,

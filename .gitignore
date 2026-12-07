@@ -34,3 +34,6 @@ Notes et Versions.rtf
 *.xls
 *_import.json
 patients_*.json
+
+# Outils Python
+__pycache__/
